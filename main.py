@@ -2,6 +2,7 @@ import streamlit as st
 import os
 import time
 import pandas as pd
+from services.coaching.llm import LLMCoach
 from services.auth.login_wall import render_login_wall
 from services.state.session_defaults import initial_session_defaults
 from services.config.workout_config import EXERCISE_OPTIONS
@@ -17,14 +18,15 @@ from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
 from landing import show_landing
 
-  
-def main():
-    st.set_page_config(
+st.set_page_config(
         page_icon="🏋️‍♀️",
         page_title="AI Real-time GYM Coach",
         initial_sidebar_state="expanded",
         layout="centered"
-    )
+    ) 
+
+def main():
+
 
     load_css(os.path.join(os.getcwd(), "static", "style.css"))
     inject_local_font(os.path.join(os.getcwd(), "static", "AdobeClean.otf"), "AdobeClean")
@@ -254,11 +256,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    page = st.query_params.get("page", "home")
 
-
-page = st.query_params.get("page", "home")
-
-if page == "home":
-    show_landing()
+    if page == "home":
+        show_landing()
+    else:
+        main()
     
