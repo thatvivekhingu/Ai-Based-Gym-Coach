@@ -15,6 +15,7 @@ from groq import Groq
 from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
+from landing import show_landing
 
   
 def main():
@@ -254,4 +255,10 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+page = st.query_params.get("page", "home")
+
+if page == "home":
+    show_landing()
     
