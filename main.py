@@ -477,6 +477,11 @@ def main():
         with st.expander("📊 Workout History", expanded=False):
             _render_workout_history()
 
+    st.markdown(
+        '<div class="app-footer">Created by Vivek Hingu</div>',
+        unsafe_allow_html=True,
+    )
+
 
 if __name__ == "__main__":
     page = st.query_params.get("page", "home")

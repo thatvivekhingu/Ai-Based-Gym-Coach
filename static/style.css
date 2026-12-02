@@ -458,6 +458,16 @@ div[data-testid="stHorizontalBlock"]:has(.studio-brand) > div[data-testid="stCol
   background: #10b981;
 }
 
+.app-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+  font-size: 12px;
+  color: #777777;
+  letter-spacing: 0.04em;
+}
+
 /* =========================================================
    MOBILE RESPONSIVE OVERRIDES
    ========================================================= */
