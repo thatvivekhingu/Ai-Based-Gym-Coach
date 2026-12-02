@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Real-time AI GYM Trainer</title>
+    <title>AI Based Gym Coach</title>
     <link rel="stylesheet" href="style.css" />
     <style>
         @font-face {
@@ -28,7 +28,7 @@
     <!-- NAV -->
     <nav class="nav">
         <div class="nav-logo">
-            <span class="logo-bracket">(</span>AI GYM COACH<span class="logo-bracket">)</span>
+            <span class="logo-bracket">(</span>AI BASED GYM COACH<span class="logo-bracket">)</span>
         </div>
         <div class="nav-links">
             <a href="#visuals">Gallery</a>
@@ -41,12 +41,12 @@
     <section class="hero" id="hero">
         <div class="hero-tag">
             <span class="dot"></span>
-            <span>AI-POWERED · REAL-TIME · GYM COACH</span>
+            <span>AI BASED · REAL-TIME · GYM COACH</span>
         </div>
 
         <h1 class="hero-title">
-            <span class="line-one">REAL-TIME</span>
-            <span class="line-two">AI GYM<br />COACH</span>
+            <span class="line-one">AI BASED</span>
+            <span class="line-two">GYM<br />COACH</span>
         </h1>
 
         <p class="hero-sub">
@@ -56,15 +56,15 @@
         </p>
 
         <div class="hero-cta-row">
-            <a href="https://ai-realtime-gym-coach.streamlit.app/" target="_blank" rel="noopener noreferrer"
+            <a href="?page=workout" target="_top"
                 class="btn-primary" id="cta-button">
-                <span>Try it live</span>
+                <span>Start Workout</span>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                     <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
                         stroke-linejoin="round" />
                 </svg>
             </a>
-            <a href="#demo-video" class="btn-ghost">WATCH DEMO ↓</a>
+            <a href="#demo-video" class="btn-ghost" id="watch-demo-btn">WATCH DEMO ↓</a>
         </div>
 
         <!-- Live metrics strip -->
@@ -98,8 +98,7 @@
             <div class="img-card card-tilt-left card-float-1">
                 <div class="card-inner">
                     <div class="card-img-wrap">
-                        <!-- Replace src with your image -->
-                        <img src="./IMGs/i1.png" alt="Squat form analysis"
+                        <img src="./images/i1.jpg" alt="Squat form analysis"
                             onerror="this.parentElement.classList.add('img-placeholder')" />
                         <div class="card-scan-line"></div>
                     </div>
@@ -114,7 +113,7 @@
             <div class="img-card card-center card-float-2">
                 <div class="card-inner">
                     <div class="card-img-wrap">
-                        <img src="./IMGs/i2.png" alt="Deadlift posture feedback"
+                        <img src="./images/i2.jpg" alt="Deadlift posture feedback"
                             onerror="this.parentElement.classList.add('img-placeholder')" />
                         <div class="card-scan-line"></div>
                     </div>
@@ -129,7 +128,7 @@
             <div class="img-card card-tilt-right card-float-3">
                 <div class="card-inner">
                     <div class="card-img-wrap">
-                        <img src="./IMGs/i3.png" alt="Overhead press alignment"
+                        <img src="./images/i3.jpg" alt="Overhead press alignment"
                             onerror="this.parentElement.classList.add('img-placeholder')" />
                         <div class="card-scan-line"></div>
                     </div>
@@ -143,7 +142,7 @@
             <div class="img-card card-tilt-right card-float-4">
                 <div class="card-inner">
                     <div class="card-img-wrap">
-                        <img src="./IMGs/i4.png" alt="Overhead press alignment"
+                        <img src="./images/i4.jpg" alt="Push-up plank tracking"
                             onerror="this.parentElement.classList.add('img-placeholder')" />
                         <div class="card-scan-line"></div>
                     </div>
@@ -157,7 +156,7 @@
             <div class="img-card card-center card-float-5">
                 <div class="card-inner">
                     <div class="card-img-wrap">
-                        <img src="./IMGs/i5.png" alt="Overhead press alignment"
+                        <img src="./images/i5.jpg" alt="Bicep curl biomechanics"
                             onerror="this.parentElement.classList.add('img-placeholder')" />
                         <div class="card-scan-line"></div>
                     </div>
@@ -171,7 +170,7 @@
             <div class="img-card card-tilt-left card-float-6">
                 <div class="card-inner">
                     <div class="card-img-wrap">
-                        <img src="./IMGs/i6.png" alt="Overhead press alignment"
+                        <img src="./images/i6.jpg" alt="Lunge balance and posture"
                             onerror="this.parentElement.classList.add('img-placeholder')" />
                         <div class="card-scan-line"></div>
                     </div>
@@ -204,14 +203,173 @@
                 <div class="video-corner br"></div>
                 <div class="video-status">
                     <span class="dot pulse-dot"></span>
-                    <span>DEMO</span>
+                    <span>LIVE AI POSE DEMO</span>
                 </div>
-                <!-- Replace with your video. Options:
-             MP4:    <video src="your-demo.mp4" controls></video>
-             YouTube: <iframe src="https://www.youtube.com/embed/YOUR_ID" ...></iframe>
-        -->
-                <video src="videos/video.mp4" controls playsinline></video>
-                <!-- <iframe src="https://www.youtube.com/embed/YOUR_VIDEO_ID" allowfullscreen></iframe> -->
+                <canvas id="pose-demo-canvas" style="width:100%; height:480px; display:block; background:#0b0c10;"></canvas>
+                <script>
+                    (function () {
+                        const canvas = document.getElementById("pose-demo-canvas");
+                        if (!canvas) return;
+                        const ctx = canvas.getContext("2d");
+                        let t = 0;
+                        let reps = 0;
+                        let wasBottom = false;
+
+                        function draw() {
+                            const w = canvas.width = canvas.clientWidth || 960;
+                            const isMobile = w < 620;
+                            const h = isMobile ? 540 : 480;
+                            canvas.height = h;
+                            canvas.style.height = h + "px";
+                            ctx.clearRect(0, 0, w, h);
+
+                            // Subtle grid
+                            ctx.strokeStyle = "rgba(255,255,255,0.04)";
+                            ctx.lineWidth = 1;
+                            for (let x = 0; x < w; x += 48) {
+                                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+                            }
+                            for (let y = 0; y < h; y += 48) {
+                                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+                            }
+
+                            t += 0.035;
+                            const phase = (Math.sin(t) + 1) / 2; // 0 = standing, 1 = squat bottom
+                            if (phase > 0.92 && !wasBottom) { wasBottom = true; }
+                            if (phase < 0.12 && wasBottom) { wasBottom = false; reps += 1; }
+
+                            const kneeAngle = Math.round(172 - phase * 82);
+                            const backAngle = Math.round(176 - phase * 32);
+                            const formOk = kneeAngle <= 100 ? "OPTIMAL DEPTH" : "DESCENDING";
+
+                            // Skeleton coordinates (centered top on mobile, left on desktop)
+                            const cx = isMobile ? w * 0.5 : w * 0.42;
+                            const scale = isMobile ? 0.78 : 1;
+                            const ankleY = isMobile ? 315 : h * 0.84;
+                            const kneeY = ankleY - (105 - phase * 18) * scale;
+                            const kneeX = cx + (22 + phase * 34) * scale;
+                            const hipY = kneeY - (105 - phase * 72) * scale;
+                            const hipX = cx - (phase * 28) * scale;
+                            const shoulderY = hipY - (115 - phase * 12) * scale;
+                            const shoulderX = hipX + (18 + phase * 22) * scale;
+                            const headY = shoulderY - 38 * scale;
+                            const headX = shoulderX + 6 * scale;
+                            const elbowX = shoulderX + 36 * scale;
+                            const elbowY = shoulderY + 26 * scale;
+                            const wristX = elbowX + 26 * scale;
+                            const wristY = elbowY - 16 * scale;
+
+                            const pts = [
+                                [headX, headY], [shoulderX, shoulderY], [elbowX, elbowY], [wristX, wristY],
+                                [hipX, hipY], [kneeX, kneeY], [cx, ankleY]
+                            ];
+                            const links = [[0,1],[1,2],[2,3],[1,4],[4,5],[5,6]];
+
+                            // Glow & bones
+                            ctx.strokeStyle = "#f5a623";
+                            ctx.lineWidth = isMobile ? 3 : 4;
+                            ctx.lineCap = "round";
+                            links.forEach(([a, b]) => {
+                                ctx.beginPath();
+                                ctx.moveTo(pts[a][0], pts[a][1]);
+                                ctx.lineTo(pts[b][0], pts[b][1]);
+                                ctx.stroke();
+                            });
+
+                            // Joints
+                            pts.forEach(([px, py], i) => {
+                                ctx.beginPath();
+                                ctx.arc(px, py, i === 0 ? 12 * scale : 5.5, 0, Math.PI * 2);
+                                ctx.fillStyle = i === 0 ? "rgba(0, 212, 255, 0.25)" : "#00d4ff";
+                                ctx.fill();
+                                if (i === 0) {
+                                    ctx.strokeStyle = "#00d4ff";
+                                    ctx.lineWidth = 2;
+                                    ctx.stroke();
+                                }
+                            });
+
+                            // Angle label at knee
+                            ctx.fillStyle = "#f5a623";
+                            ctx.font = "bold 13px monospace";
+                            ctx.fillText(kneeAngle + "°", kneeX + 12, kneeY - 6);
+
+                            // HUD Panel (bottom compact card on mobile, right panel on desktop)
+                            if (isMobile) {
+                                const pad = 16;
+                                const hw = w - pad * 2;
+                                const hy = 340;
+                                ctx.fillStyle = "rgba(17, 24, 39, 0.9)";
+                                ctx.strokeStyle = "rgba(245, 166, 35, 0.35)";
+                                ctx.lineWidth = 1;
+                                ctx.fillRect(pad, hy, hw, 180);
+                                ctx.strokeRect(pad, hy, hw, 180);
+
+                                ctx.fillStyle = "#f5a623";
+                                ctx.font = "bold 10px monospace";
+                                ctx.fillText("SQUAT TELEMETRY", pad + 14, hy + 24);
+
+                                const cols = [
+                                    ["REPS", String(reps).padStart(2, "0") + "/10"],
+                                    ["KNEE", kneeAngle + "°"],
+                                    ["STATUS", kneeAngle <= 100 ? "OPTIMAL" : "DESCEND"]
+                                ];
+                                cols.forEach(([lbl, val], idx) => {
+                                    const cxPos = pad + 14 + idx * ((hw - 28) / 3);
+                                    ctx.fillStyle = "#64748b";
+                                    ctx.font = "10px monospace";
+                                    ctx.fillText(lbl, cxPos, hy + 54);
+                                    ctx.fillStyle = idx === 2 && kneeAngle <= 100 ? "#10b981" : "#f8fafc";
+                                    ctx.font = "bold 16px sans-serif";
+                                    ctx.fillText(val, cxPos, hy + 76);
+                                });
+
+                                ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
+                                ctx.fillRect(pad + 14, hy + 114, hw - 28, 38);
+                                ctx.fillStyle = "#10b981";
+                                ctx.font = "bold 11px sans-serif";
+                                ctx.fillText("AI Coach: Chest up, drive through heels!", pad + 24, hy + 137);
+                            } else {
+                                const hx = w * 0.63;
+                                const hw = Math.min(280, w * 0.32);
+                                ctx.fillStyle = "rgba(17, 24, 39, 0.85)";
+                                ctx.strokeStyle = "rgba(245, 166, 35, 0.35)";
+                                ctx.lineWidth = 1;
+                                ctx.fillRect(hx, 64, hw, 340);
+                                ctx.strokeRect(hx, 64, hw, 340);
+
+                                ctx.fillStyle = "#f5a623";
+                                ctx.font = "bold 11px monospace";
+                                ctx.fillText("SQUAT TELEMETRY", hx + 20, 96);
+
+                                const rows = [
+                                    ["REPS", String(reps).padStart(2, "0") + " / 10"],
+                                    ["KNEE ANGLE", kneeAngle + "°"],
+                                    ["BACK ANGLE", backAngle + "°"],
+                                    ["STATUS", formOk]
+                                ];
+                                rows.forEach(([label, val], idx) => {
+                                    const ry = 140 + idx * 54;
+                                    ctx.fillStyle = "#64748b";
+                                    ctx.font = "11px monospace";
+                                    ctx.fillText(label, hx + 20, ry);
+                                    ctx.fillStyle = idx === 3 && kneeAngle <= 100 ? "#10b981" : "#f8fafc";
+                                    ctx.font = "bold 20px sans-serif";
+                                    ctx.fillText(val, hx + 20, ry + 24);
+                                });
+
+                                ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
+                                ctx.fillRect(hx + 20, 350, hw - 40, 36);
+                                ctx.fillStyle = "#10b981";
+                                ctx.font = "bold 12px sans-serif";
+                                ctx.fillText("AI Coach: Chest up, drive through heels!", hx + 30, 373);
+                            }
+
+                            requestAnimationFrame(draw);
+                        }
+                        draw();
+                    })();
+                </script>
             </div>
         </div>
 
@@ -250,7 +408,7 @@
 
             <div class="social-grid">
                 <!-- LinkedIn -->
-                <a href="https://www.linkedin.com/in/prince-khunt-linked-in/" target="_blank" rel="noopener"
+                <a href="https://www.linkedin.com/in/vivekhingu/" target="_blank" rel="noopener"
                     class="social-btn" aria-label="LinkedIn">
                     <span class="social-icon">
                         <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
@@ -262,7 +420,7 @@
                 </a>
 
                 <!-- GitHub -->
-                <a href="https://github.com/PrinceKhunt16" target="_blank" rel="noopener" class="social-btn"
+                <a href="https://github.com/thatvivekhingu" target="_blank" rel="noopener" class="social-btn"
                     aria-label="GitHub">
                     <span class="social-icon">
                         <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
@@ -273,20 +431,21 @@
                     <span class="social-label">GitHub</span>
                 </a>
 
-                <!-- Twitter / X -->
-                <a href="https://twitter.com/prince_khunt_" target="_blank" rel="noopener" class="social-btn"
-                    aria-label="Twitter">
+                <!-- Portfolio -->
+                <a href="https://vivekhingu.vercel.app/" target="_blank" rel="noopener"
+                    class="social-btn" aria-label="Portfolio">
                     <span class="social-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
-                            <path
-                                d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
                         </svg>
                     </span>
-                    <span class="social-label">Twitter</span>
+                    <span class="social-label">Portfolio</span>
                 </a>
 
                 <!-- Gmail -->
-                <a href="mailto:princekhunt04@gmail.com" class="social-btn" aria-label="Email">
+                <a href="mailto:hinguvivek05@gmail.com" class="social-btn" aria-label="Email">
                     <span class="social-icon">
                         <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
                             <path
@@ -299,7 +458,7 @@
         </div>
 
         <footer class="footer">
-            <span>© 2026 AI GYM Trainer — Real-time AI Gym Trainer</span>
+            <span>Created by Vivek Hingu</span>
         </footer>
     </section>
 </body>

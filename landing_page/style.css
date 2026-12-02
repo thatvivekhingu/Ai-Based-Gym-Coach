@@ -1079,7 +1079,19 @@ img {
     }
 
     .video-container video,
-    .video-container iframe {
+    .video-container iframe,
+    .video-container canvas {
         min-height: 300px;
+    }
+
+    .social-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 12px !important;
+    }
+
+    .social-btn {
+        justify-content: center;
+        width: 100%;
     }
 }

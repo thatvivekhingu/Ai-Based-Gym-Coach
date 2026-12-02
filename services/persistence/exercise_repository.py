@@ -70,11 +70,12 @@ def get_or_create_user(username: str) -> sqlite3.Row:
 
 def add_exercise(user_id, exercise_name, reps, sets, time):
     conn = _get_connection()
+    elapsed_sec = max(0, int(round(time)))
 
     with conn:
         existing = conn.execute("""
             SELECT * FROM exercises 
-            WHERE user_id = ? AND exercise_name = ? AND Date('created_at') = Date('now')
+            WHERE user_id = ? AND exercise_name = ? AND DATE(created_at) = DATE('now')
         """, (user_id, exercise_name)).fetchone()
 
         if existing:
@@ -82,12 +83,12 @@ def add_exercise(user_id, exercise_name, reps, sets, time):
                 UPDATE exercises 
                 SET reps = reps + ?, sets = sets + ?, time = time + ?
                 WHERE id = ?
-            """, (reps, sets, time, existing['id']))
+            """, (reps, sets, elapsed_sec, existing['id']))
         else:
             conn.execute("""
                 INSERT INTO exercises (user_id, exercise_name, sets, reps, time)
                 VALUES (?, ?, ?, ?, ?)
-            """, (user_id, exercise_name, sets, reps, time))
+            """, (user_id, exercise_name, sets, reps, elapsed_sec))
 
 
 def get_users_exercises(user_id):
@@ -97,3 +98,14 @@ def get_users_exercises(user_id):
         SELECT * FROM exercises 
         WHERE user_id = ?
     """, (user_id,)).fetchall()
+
+
+def migrate_legacy_user_id(legacy_user_id: str, new_user_id: int) -> None:
+    """Migrate any exercise rows stored under a legacy string user_id to the integer user id."""
+    conn = _get_connection()
+
+    with conn:
+        conn.execute(
+            "UPDATE exercises SET user_id = ? WHERE user_id = ?",
+            (int(new_user_id), legacy_user_id),
+        )
