@@ -16,9 +16,14 @@
 
 ## 📸 Screenshots
 
-| Landing Page | Exercise Setup & Form Guides | Live Workout Coach |
-| :---: | :---: | :---: |
-| ![Landing Page](static/screenshots/landing.png) | ![Exercise Setup](static/screenshots/workout-setup.png) | ![Live Workout Coach](static/screenshots/live-coach.png) |
+### 1. Landing Page & Goal Onboarding
+![Landing Page](static/screenshots/landing.png)
+
+### 2. Exercise Setup & Pose-Tracked Form Guides
+![Exercise Setup](static/screenshots/workout-setup.png)
+
+### 3. Live Workout Coach & Biomechanics
+![Live Workout Coach](static/screenshots/live-coach.png)
 
 ---
 
@@ -43,25 +48,22 @@
 
 ---
 
-## ⚡ What We Built
+## 🔄 System Architecture & Workflows
 
-- **Real-Time Pose & Rep Engine:** Tracks 33 body landmarks per WebRTC frame (`services/vision/exercise_video_processor.py`), computes joint angles in `detectors/`, and counts valid reps/sets with live skeleton overlays.
-- **Proactive AI Voice Coach:** Debounced event pipeline (`services/coaching/voice_pipeline.py`) sends form faults & rep milestones to **Groq `llama-3.3-70b-versatile`** and plays synthesized **`gTTS`** audio feedback.
-- **Dark Workout Studio UI:** Custom `#0a0a0a` + amber theme with inline user goal onboarding, pose-tracked exercise demo videos (`static/videos/`), collapsible form guides, live Set/Rep & Biomechanics cards, and a live GitHub Stars pill.
-- **Workout Persistence:** SQLite database (`data.db` via `services/persistence/exercise_repository.py`) saves completed and partial-rep sessions per user, viewable in **View Workout History**.
+### 🎥 1. Video Feature – Complete Workflow
+Live webcam frames stream via `streamlit-webrtc` to `VideoProcessorClass`, where MediaPipe extracts 33 3D landmarks, detectors validate joint angles & reps, annotated frames render back to the browser, and SQLite (`data.db`) persists session metrics.
 
----
+![Video Feature – Complete Workflow](static/workflow.jpg)
 
-## 🔄 Architecture
+### 🎙️ 2. Voice Feedback Feature – Complete Workflow
+Kinematic milestones and repeated posture faults trigger `VoicePipeline`, which debounces events (`5s` cooldown), generates concise cues via **Groq (`llama-3.3-70b-versatile`)**, and synthesizes hands-free audio via **`gTTS`**.
 
-<details>
-<summary><b>Video & Voice Pipeline Diagrams</b></summary>
+![Voice Feedback Feature – Complete Workflow](static/voice-workflow.jpg)
 
-| Video Processing Loop | Voice Coaching Pipeline |
-| :---: | :---: |
-| ![Video Workflow](static/workflow.jpg) | ![Voice Workflow](static/voice-workflow.jpg) |
+### 🧱 3. Voice Pipeline – Class Map
+Maps each pipeline stage to its concrete implementation across `services/tracking/metrics.py`, `services/vision/exercise_video_processor.py`, and `services/coaching/` (`VoicePipeline`, `LLMCoach`, `TextToSpeech`).
 
-</details>
+![Voice Feedback Feature – Class Map](static/voice-pipeline-class-map.png)
 
 ---
 
