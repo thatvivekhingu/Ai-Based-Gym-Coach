@@ -40,12 +40,10 @@ class SquatDetector(BaseExercise):
 
         if left_vis >= right_vis:
             knee_angle = left_knee_angle
-            # pyrefly: ignore[bad-unpacking]
-            hip_idx, knee_idx,ankle_idx,shoulder_idx = self.LEFT_HIP.self.LEFT_KNEE,self.LEFT_ANKLE,self.LEFT_SHOULDER
+            hip_idx, knee_idx, ankle_idx, shoulder_idx = self.LEFT_HIP, self.LEFT_KNEE, self.LEFT_ANKLE, self.LEFT_SHOULDER
         else:
             knee_angle = right_knee_angle
-            # pyrefly: ignore[bad-unpacking]
-            hip_idx,knee_idx,ankle_idx,shoulder_idx = self.RIGHT_HIP.self.RIGHT_KNEE,self.RIGHT_ANKLE,self.RIGHT_SHOULR
+            hip_idx, knee_idx, ankle_idx, shoulder_idx = self.RIGHT_HIP, self.RIGHT_KNEE, self.RIGHT_ANKLE, self.RIGHT_SHOULDER
 
         back_angle = self.calculate_angle(
             self.get_point(landmarks,shoulder_idx),
@@ -59,7 +57,7 @@ class SquatDetector(BaseExercise):
             if knee_angle < self.DOWN_THRESHOLD:
                 self.stage = "down"
 
-            if knee_angle >= self.UP_THRESHOLD and self.stage == "Down":
+            if knee_angle >= self.UP_THRESHOLD and self.stage == "down":
                 self.stage ="up"
                 self.reps += 1
 

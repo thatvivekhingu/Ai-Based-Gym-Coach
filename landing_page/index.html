@@ -31,8 +31,8 @@
             <span class="logo-bracket">(</span>AI BASED GYM COACH<span class="logo-bracket">)</span>
         </div>
         <div class="nav-links">
-            <a href="#visuals">Gallery</a>
             <a href="#demo">Demo</a>
+            <a href="#visuals">Gallery</a>
             <a href="#contact">Contact</a>
         </div>
     </nav>
@@ -55,6 +55,17 @@
             fix.
         </p>
 
+        <div class="hero-auth-box">
+            <input type="text" id="hero-username" placeholder="Enter your username..." autocomplete="off" />
+            <select id="hero-goal" aria-label="Fitness Goal">
+                <option value="💪 Muscle Building">💪 Muscle Building</option>
+                <option value="🔥 Weight Loss">🔥 Weight Loss</option>
+                <option value="🏋️ Strength">🏋️ Strength</option>
+                <option value="⚡ General Fitness">⚡ General Fitness</option>
+            </select>
+        </div>
+        <div id="hero-auth-error" class="hero-auth-error" style="display:none;">Please enter your username to start your workout.</div>
+
         <div class="hero-cta-row">
             <a href="?page=workout" target="_top"
                 class="btn-primary" id="cta-button">
@@ -66,9 +77,27 @@
             </a>
             <a href="#demo-video" class="btn-ghost" id="watch-demo-btn">WATCH DEMO ↓</a>
         </div>
+    </section>
 
-        <!-- Live metrics strip -->
-        <div class="metrics-strip">
+    <!-- DEMO SECTION -->
+    <section class="demo" id="demo">
+        <div class="video-wrapper" id="demo-video">
+            <div class="video-glow"></div>
+            <div class="video-container">
+                <div class="video-corner tl"></div>
+                <div class="video-corner tr"></div>
+                <div class="video-corner bl"></div>
+                <div class="video-corner br"></div>
+                <div class="video-status">
+                    <span class="dot pulse-dot"></span>
+                    <span>LIVE AI POSE DEMO</span>
+                </div>
+                <video src="videos/video.mp4" autoplay muted loop playsinline></video>
+            </div>
+        </div>
+
+        <!-- Live metrics strip (below video) -->
+        <div class="metrics-strip" style="margin: 36px auto 0; justify-content: center;">
             <div class="metric">
                 <span class="metric-val">100<span class="unit">ms</span></span>
                 <span class="metric-label">Avg Latency</span>
@@ -82,6 +111,26 @@
             <div class="metric">
                 <span class="metric-val">95<span class="unit">%</span></span>
                 <span class="metric-label">Form Accuracy</span>
+            </div>
+        </div>
+
+        <!-- feature callouts below video -->
+        <div class="feature-row">
+            <div class="feature">
+                <span class="feature-icon">⬡</span>
+                <strong>Pose Detection</strong>
+            </div>
+            <div class="feature">
+                <span class="feature-icon">⬡</span>
+                <strong>Audio Feedback</strong>
+            </div>
+            <div class="feature">
+                <span class="feature-icon">⬡</span>
+                <strong>Rep Counter</strong>
+            </div>
+            <div class="feature">
+                <span class="feature-icon">⬡</span>
+                <strong>Works in Real-time</strong>
             </div>
         </div>
     </section>
@@ -179,217 +228,6 @@
                     <div class="card-corner bl"></div>
                     <div class="card-corner br"></div>
                 </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- DEMO SECTION -->
-    <section class="demo" id="demo">
-        <div class="section-header center-header">
-            <span class="section-tag">// DEMO</span>
-            <h2 class="section-title">See it in<br /><em>action</em></h2>
-            <p class="section-desc">
-                Watch the AI detect and correct form errors in real-time. No hardware
-                required — just your phone or webcam.
-            </p>
-        </div>
-
-        <div class="video-wrapper" id="demo-video">
-            <div class="video-glow"></div>
-            <div class="video-container">
-                <div class="video-corner tl"></div>
-                <div class="video-corner tr"></div>
-                <div class="video-corner bl"></div>
-                <div class="video-corner br"></div>
-                <div class="video-status">
-                    <span class="dot pulse-dot"></span>
-                    <span>LIVE AI POSE DEMO</span>
-                </div>
-                <canvas id="pose-demo-canvas" style="width:100%; height:480px; display:block; background:#0b0c10;"></canvas>
-                <script>
-                    (function () {
-                        const canvas = document.getElementById("pose-demo-canvas");
-                        if (!canvas) return;
-                        const ctx = canvas.getContext("2d");
-                        let t = 0;
-                        let reps = 0;
-                        let wasBottom = false;
-
-                        function draw() {
-                            const w = canvas.width = canvas.clientWidth || 960;
-                            const isMobile = w < 620;
-                            const h = isMobile ? 540 : 480;
-                            canvas.height = h;
-                            canvas.style.height = h + "px";
-                            ctx.clearRect(0, 0, w, h);
-
-                            // Subtle grid
-                            ctx.strokeStyle = "rgba(255,255,255,0.04)";
-                            ctx.lineWidth = 1;
-                            for (let x = 0; x < w; x += 48) {
-                                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-                            }
-                            for (let y = 0; y < h; y += 48) {
-                                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-                            }
-
-                            t += 0.035;
-                            const phase = (Math.sin(t) + 1) / 2; // 0 = standing, 1 = squat bottom
-                            if (phase > 0.92 && !wasBottom) { wasBottom = true; }
-                            if (phase < 0.12 && wasBottom) { wasBottom = false; reps += 1; }
-
-                            const kneeAngle = Math.round(172 - phase * 82);
-                            const backAngle = Math.round(176 - phase * 32);
-                            const formOk = kneeAngle <= 100 ? "OPTIMAL DEPTH" : "DESCENDING";
-
-                            // Skeleton coordinates (centered top on mobile, left on desktop)
-                            const cx = isMobile ? w * 0.5 : w * 0.42;
-                            const scale = isMobile ? 0.78 : 1;
-                            const ankleY = isMobile ? 315 : h * 0.84;
-                            const kneeY = ankleY - (105 - phase * 18) * scale;
-                            const kneeX = cx + (22 + phase * 34) * scale;
-                            const hipY = kneeY - (105 - phase * 72) * scale;
-                            const hipX = cx - (phase * 28) * scale;
-                            const shoulderY = hipY - (115 - phase * 12) * scale;
-                            const shoulderX = hipX + (18 + phase * 22) * scale;
-                            const headY = shoulderY - 38 * scale;
-                            const headX = shoulderX + 6 * scale;
-                            const elbowX = shoulderX + 36 * scale;
-                            const elbowY = shoulderY + 26 * scale;
-                            const wristX = elbowX + 26 * scale;
-                            const wristY = elbowY - 16 * scale;
-
-                            const pts = [
-                                [headX, headY], [shoulderX, shoulderY], [elbowX, elbowY], [wristX, wristY],
-                                [hipX, hipY], [kneeX, kneeY], [cx, ankleY]
-                            ];
-                            const links = [[0,1],[1,2],[2,3],[1,4],[4,5],[5,6]];
-
-                            // Glow & bones
-                            ctx.strokeStyle = "#f5a623";
-                            ctx.lineWidth = isMobile ? 3 : 4;
-                            ctx.lineCap = "round";
-                            links.forEach(([a, b]) => {
-                                ctx.beginPath();
-                                ctx.moveTo(pts[a][0], pts[a][1]);
-                                ctx.lineTo(pts[b][0], pts[b][1]);
-                                ctx.stroke();
-                            });
-
-                            // Joints
-                            pts.forEach(([px, py], i) => {
-                                ctx.beginPath();
-                                ctx.arc(px, py, i === 0 ? 12 * scale : 5.5, 0, Math.PI * 2);
-                                ctx.fillStyle = i === 0 ? "rgba(0, 212, 255, 0.25)" : "#00d4ff";
-                                ctx.fill();
-                                if (i === 0) {
-                                    ctx.strokeStyle = "#00d4ff";
-                                    ctx.lineWidth = 2;
-                                    ctx.stroke();
-                                }
-                            });
-
-                            // Angle label at knee
-                            ctx.fillStyle = "#f5a623";
-                            ctx.font = "bold 13px monospace";
-                            ctx.fillText(kneeAngle + "°", kneeX + 12, kneeY - 6);
-
-                            // HUD Panel (bottom compact card on mobile, right panel on desktop)
-                            if (isMobile) {
-                                const pad = 16;
-                                const hw = w - pad * 2;
-                                const hy = 340;
-                                ctx.fillStyle = "rgba(17, 24, 39, 0.9)";
-                                ctx.strokeStyle = "rgba(245, 166, 35, 0.35)";
-                                ctx.lineWidth = 1;
-                                ctx.fillRect(pad, hy, hw, 180);
-                                ctx.strokeRect(pad, hy, hw, 180);
-
-                                ctx.fillStyle = "#f5a623";
-                                ctx.font = "bold 10px monospace";
-                                ctx.fillText("SQUAT TELEMETRY", pad + 14, hy + 24);
-
-                                const cols = [
-                                    ["REPS", String(reps).padStart(2, "0") + "/10"],
-                                    ["KNEE", kneeAngle + "°"],
-                                    ["STATUS", kneeAngle <= 100 ? "OPTIMAL" : "DESCEND"]
-                                ];
-                                cols.forEach(([lbl, val], idx) => {
-                                    const cxPos = pad + 14 + idx * ((hw - 28) / 3);
-                                    ctx.fillStyle = "#64748b";
-                                    ctx.font = "10px monospace";
-                                    ctx.fillText(lbl, cxPos, hy + 54);
-                                    ctx.fillStyle = idx === 2 && kneeAngle <= 100 ? "#10b981" : "#f8fafc";
-                                    ctx.font = "bold 16px sans-serif";
-                                    ctx.fillText(val, cxPos, hy + 76);
-                                });
-
-                                ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
-                                ctx.fillRect(pad + 14, hy + 114, hw - 28, 38);
-                                ctx.fillStyle = "#10b981";
-                                ctx.font = "bold 11px sans-serif";
-                                ctx.fillText("AI Coach: Chest up, drive through heels!", pad + 24, hy + 137);
-                            } else {
-                                const hx = w * 0.63;
-                                const hw = Math.min(280, w * 0.32);
-                                ctx.fillStyle = "rgba(17, 24, 39, 0.85)";
-                                ctx.strokeStyle = "rgba(245, 166, 35, 0.35)";
-                                ctx.lineWidth = 1;
-                                ctx.fillRect(hx, 64, hw, 340);
-                                ctx.strokeRect(hx, 64, hw, 340);
-
-                                ctx.fillStyle = "#f5a623";
-                                ctx.font = "bold 11px monospace";
-                                ctx.fillText("SQUAT TELEMETRY", hx + 20, 96);
-
-                                const rows = [
-                                    ["REPS", String(reps).padStart(2, "0") + " / 10"],
-                                    ["KNEE ANGLE", kneeAngle + "°"],
-                                    ["BACK ANGLE", backAngle + "°"],
-                                    ["STATUS", formOk]
-                                ];
-                                rows.forEach(([label, val], idx) => {
-                                    const ry = 140 + idx * 54;
-                                    ctx.fillStyle = "#64748b";
-                                    ctx.font = "11px monospace";
-                                    ctx.fillText(label, hx + 20, ry);
-                                    ctx.fillStyle = idx === 3 && kneeAngle <= 100 ? "#10b981" : "#f8fafc";
-                                    ctx.font = "bold 20px sans-serif";
-                                    ctx.fillText(val, hx + 20, ry + 24);
-                                });
-
-                                ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
-                                ctx.fillRect(hx + 20, 350, hw - 40, 36);
-                                ctx.fillStyle = "#10b981";
-                                ctx.font = "bold 12px sans-serif";
-                                ctx.fillText("AI Coach: Chest up, drive through heels!", hx + 30, 373);
-                            }
-
-                            requestAnimationFrame(draw);
-                        }
-                        draw();
-                    })();
-                </script>
-            </div>
-        </div>
-
-        <!-- feature callouts below video -->
-        <div class="feature-row">
-            <div class="feature">
-                <span class="feature-icon">⬡</span>
-                <strong>Pose Detection</strong>
-            </div>
-            <div class="feature">
-                <span class="feature-icon">⬡</span>
-                <strong>Audio Feedback</strong>
-            </div>
-            <div class="feature">
-                <span class="feature-icon">⬡</span>
-                <strong>Rep Counter</strong>
-            </div>
-            <div class="feature">
-                <span class="feature-icon">⬡</span>
-                <strong>Works in Real-time</strong>
             </div>
         </div>
     </section>

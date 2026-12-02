@@ -49,7 +49,7 @@ html, body, [class*="css"], .stApp {{
     background-image:
         radial-gradient(circle at 50% 10%, rgba(245, 166, 35, 0.16), transparent 50%),
         radial-gradient(circle at 85% 85%, rgba(0, 212, 255, 0.10), transparent 45%),
-        linear-gradient(180deg, rgba(10, 10, 10, 0.72) 0%, rgba(10, 10, 10, 0.90) 100%),
+        linear-gradient(180deg, rgba(6, 6, 8, 0.86) 0%, rgba(6, 6, 8, 0.95) 100%),
         {bg_url} !important;
     background-size: cover !important;
     background-position: center !important;
@@ -62,29 +62,47 @@ html, body, [class*="css"], .stApp {{
 [data-testid="stSidebar"],
 [data-testid="stSidebarCollapsedControl"],
 [data-testid="stHeaderActionElements"],
-[data-testid="stIFrame"] {{
+[data-testid="stBottom"] {{
     display: none !important;
     height: 0 !important;
     margin: 0 !important;
 }}
 
-.block-container {{
-    max-width: 520px !important;
-    padding: 0.5rem 1.5rem !important;
-    height: 100vh !important;
-    min-height: 100vh !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
+[data-testid="stIFrame"] {{
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
     overflow: hidden !important;
 }}
 
-[data-testid="stAppViewContainer"] {{
-    overflow-y: hidden !important;
+.block-container {{
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    max-width: 500px !important;
+    width: 100% !important;
+    height: fit-content !important;
+    max-height: 100vh !important;
+    padding: 0 1.5rem !important;
+    overflow: visible !important;
+    z-index: 10 !important;
+}}
+
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
 }}
 
 [data-testid="stVerticalBlock"] {{
-    gap: 0.6rem !important;
+    gap: 0.45rem !important;
 }}
 
 .login-brand {{
@@ -144,7 +162,7 @@ html, body, [class*="css"], .stApp {{
     backdrop-filter: blur(18px) !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-radius: 16px !important;
-    padding: 24px 26px 22px !important;
+    padding: 20px 24px 18px !important;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65) !important;
 }}
 
@@ -279,14 +297,16 @@ div[data-testid="stFormSubmitButton"] > button:hover {{
 }}
 
 @media (max-width: 640px) {{
-    [data-testid="stAppViewContainer"] {{
+    html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
+        height: auto !important;
+        max-height: none !important;
         overflow-y: auto !important;
     }}
     .block-container {{
-        height: auto !important;
-        overflow: visible !important;
+        position: relative !important;
+        inset: auto !important;
+        max-height: none !important;
         padding: 4.2rem 1rem 1.5rem !important;
-        justify-content: flex-start !important;
     }}
     .st-key-login_back_home {{
         top: 12px !important;
@@ -315,6 +335,10 @@ div[data-testid="stFormSubmitButton"] > button:hover {{
         function resetScroll() {
             try {
                 const pDoc = window.parent.document;
+                const brand = pDoc.querySelector(".login-brand");
+                if (brand) {
+                    brand.scrollIntoView({ block: "start" });
+                }
                 pDoc.querySelectorAll("*").forEach(function (el) {
                     if (el.scrollTop && el.scrollTop > 0) {
                         el.scrollTop = 0;
@@ -324,8 +348,10 @@ div[data-testid="stFormSubmitButton"] > button:hover {{
             } catch (e) {}
         }
         resetScroll();
-        setTimeout(resetScroll, 60);
-        setTimeout(resetScroll, 220);
+        setTimeout(resetScroll, 50);
+        setTimeout(resetScroll, 150);
+        setTimeout(resetScroll, 350);
+        setTimeout(resetScroll, 700);
         </script>
         """,
         height=0,
@@ -336,7 +362,6 @@ div[data-testid="stFormSubmitButton"] > button:hover {{
         '<div class="login-brand">'
         '<div class="login-tag"><span class="login-tag-dot"></span><span>AI Based · Real-Time · Gym Coach</span></div>'
         '<h1 class="brand-title">AI Based <span class="brand-accent">Gym Coach</span></h1>'
-        '<p class="brand-sub">Sign in to start your live camera & AI voice workout.</p>'
         "</div>",
         unsafe_allow_html=True,
     )

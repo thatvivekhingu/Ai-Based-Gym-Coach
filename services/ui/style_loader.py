@@ -63,9 +63,31 @@ def inject_webrtc_styles():
                         .MuiButton-root,
                         .MuiButton-contained,
                         .MuiButton-text {{
-                            border-radius: 0 !important;
+                            border-radius: 6px !important;
                             font-family: 'AdobeClean', sans-serif !important;
                             letter-spacing: 0.05em !important;
+                            white-space: nowrap !important;
+                            font-size: 12px !important;
+                            font-weight: 700 !important;
+                            padding: 7px 14px !important;
+                        }}
+                        .MuiButton-containedPrimary {{
+                            background-color: #f59e0b !important;
+                            color: #000000 !important;
+                        }}
+                        .MuiBox-root {{
+                            display: flex !important;
+                            flex-wrap: nowrap !important;
+                            gap: 8px !important;
+                            align-items: center !important;
+                        }}
+                        @media (max-width: 640px) {{
+                            .MuiButtonBase-root,
+                            .MuiButton-root {{
+                                font-size: 11px !important;
+                                padding: 6px 10px !important;
+                                min-width: 0 !important;
+                            }}
                         }}
                     `;
                     doc.head.appendChild(style);

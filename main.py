@@ -1,14 +1,16 @@
 import base64
+import json
 import os
 import time
+import urllib.request
 from pathlib import Path
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from groq import Groq
 from streamlit_webrtc import WebRtcMode, webrtc_streamer
 
 from landing import show_landing
-from services.auth.login_wall import render_login_wall
 from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
@@ -22,7 +24,7 @@ from services.vision.exercise_video_processor import VideoProcessorClass
 st.set_page_config(
     page_icon="🏋️‍♀️",
     page_title="AI Based Gym Coach",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
     layout="wide",
 )
 
@@ -30,7 +32,7 @@ EXERCISE_GUIDE = {
     "Squats": {
         "focus": "Quads, Glutes & Core",
         "camera": "Side or 45° angle showing full body from head to feet.",
-        "image": "static/squat-guide.jpg",
+        "video": "static/videos/squat-guide.mp4",
         "tips": [
             "Keep your chest up and back neutral",
             "Push knees out in line with toes",
@@ -40,7 +42,7 @@ EXERCISE_GUIDE = {
     "Push-ups": {
         "focus": "Chest, Shoulders & Triceps",
         "camera": "Side view showing your full plank line from shoulders to ankles.",
-        "image": "static/pushup-guide.jpg",
+        "video": "static/videos/pushup-guide.mp4",
         "tips": [
             "Maintain a straight line from head to heels",
             "Keep elbows at ~45° from your torso",
@@ -50,7 +52,7 @@ EXERCISE_GUIDE = {
     "Biceps Curls (Dumbbell)": {
         "focus": "Biceps & Forearms",
         "camera": "Front or slight side angle with upper body clearly visible.",
-        "image": "static/bicep-curl-guide.jpg",
+        "video": "static/videos/bicep-curl-guide.mp4",
         "tips": [
             "Pin your elbows close to your ribs",
             "Avoid swinging your torso for momentum",
@@ -60,7 +62,7 @@ EXERCISE_GUIDE = {
     "Shoulder Press": {
         "focus": "Deltoids & Triceps",
         "camera": "Front view showing waist to overhead full arm extension.",
-        "image": "static/shoulder-press-guide.jpg",
+        "video": "static/videos/shoulder-press-guide.mp4",
         "tips": [
             "Brace your core to avoid excessive lower-back arch",
             "Press straight overhead until arms lock out",
@@ -70,7 +72,7 @@ EXERCISE_GUIDE = {
     "Lunges": {
         "focus": "Quads, Hamstrings & Balance",
         "camera": "Side view capturing both legs and torso posture.",
-        "image": "static/lunge-guide.jpg",
+        "video": "static/videos/lunge-guide.mp4",
         "tips": [
             "Keep your torso upright throughout the rep",
             "Step far enough so front knee stays over ankle",
@@ -78,6 +80,15 @@ EXERCISE_GUIDE = {
         ],
     },
 }
+
+
+@st.cache_data(show_spinner=False)
+def _load_video_b64(video_path: str) -> str:
+    """Cache base64-encoded video string for instant rendering."""
+    p = Path(video_path)
+    if not p.exists():
+        return ""
+    return base64.b64encode(p.read_bytes()).decode("utf-8")
 
 
 def _init_voice_pipeline():
@@ -99,6 +110,7 @@ def _init_voice_pipeline():
 
 def _start_workout(exercise: str, sets: int, reps: int) -> None:
     """Start a workout session and trigger the initial AI coach cue."""
+    st.session_state.plan_exercise = exercise
     st.session_state.exercise_type = exercise
     st.session_state.target_sets = int(sets)
     st.session_state.reps_per_set = int(reps)
@@ -110,6 +122,7 @@ def _start_workout(exercise: str, sets: int, reps: int) -> None:
     st.session_state.last_saved_sets_completed = 0
     st.session_state.last_notified_sets_completed = 0
     st.session_state.last_notified_workout_complete = False
+    st.session_state.scroll_to_top_once = True
 
     if st.session_state.get("voice_pipeline"):
         result = st.session_state.voice_pipeline.process_event(
@@ -139,6 +152,7 @@ def _end_workout(exercise: str) -> None:
             add_exercise(user_id, exercise, unsaved_reps, 0, time_taken)
 
     st.session_state.workout_started = False
+    st.session_state.scroll_to_top_once = True
 
     if st.session_state.get("voice_pipeline"):
         result = st.session_state.voice_pipeline.process_event(
@@ -185,85 +199,76 @@ def _render_exercise_metrics(exercise: str) -> None:
         c3.metric("Balance", st.session_state.balance_status)
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _get_github_stars() -> int:
+    """Fetch live GitHub star count for thatvivekhingu/Ai-Based-Gym-Coach."""
+    try:
+        req = urllib.request.Request(
+            "https://api.github.com/repos/thatvivekhingu/Ai-Based-Gym-Coach",
+            headers={"User-Agent": "Ai-Based-Gym-Coach-App"},
+        )
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return int(data.get("stargazers_count", 0))
+    except Exception:
+        return 0
+
+
 def _render_header() -> None:
-    """Render top navigation and user profile bar."""
-    username = st.session_state.get("username", "Athlete")
-    goal = st.session_state.get("workout_goal", "⚡ General Fitness")
+    """Render compact top bar with branding, Home/Change button, and GitHub Star pill."""
+    workout_started = st.session_state.get("workout_started", False)
+    stars = _get_github_stars()
 
-    col_title, col_actions = st.columns([3, 1.4], vertical_alignment="center")
+    col_title, col_action, col_star = st.columns([2.4, 1.0, 0.7], vertical_alignment="center", gap="small")
     with col_title:
-        st.markdown("## 🏋️‍♂️ AI Based Gym Coach")
-        st.caption("Real-time pose detection with proactive AI voice coaching")
-
-    with col_actions:
         st.markdown(
-            f'<div style="text-align:right; margin-bottom:8px;">'
-            f'<span class="user-pill">👤 {username} &nbsp;•&nbsp; {goal}</span>'
-            f"</div>",
+            '<div class="studio-brand">'
+            '<span class="studio-bracket">(</span>AI BASED GYM COACH<span class="studio-bracket">)</span>'
+            "</div>",
             unsafe_allow_html=True,
         )
-        btn_home, btn_logout = st.columns(2)
-        with btn_home:
-            if st.button("🏠 Home", use_container_width=True, key="nav_home_btn"):
+
+    with col_action:
+        if workout_started:
+            if st.button("🔄 Change", key="nav_change_ex_btn"):
+                _end_workout(st.session_state.get("exercise_type", "Squats"))
+        else:
+            if st.button("🏠 Home", key="nav_home_btn"):
                 st.query_params["page"] = "home"
                 st.rerun()
-        with btn_logout:
-            if st.button("🚪 Logout", use_container_width=True, key="nav_logout_btn"):
-                for k in ["user_id", "username", "workout_started", "coach_feedback", "audio_to_play"]:
-                    st.session_state.pop(k, None)
-                st.rerun()
 
-
-def _render_sidebar(workout_started: bool) -> None:
-    """Render sidebar controls for workout configuration and quick stats."""
-    with st.sidebar:
-        st.markdown("### ⚡ Workout Controls")
-        username = st.session_state.get("username", "Athlete")
-        st.caption(f"Signed in as **{username}**")
-        st.divider()
-
-        st.subheader("Workout Plan")
-
-        if not workout_started:
-            plan_exercise = st.selectbox(
-                "Exercise",
-                options=EXERCISE_OPTIONS,
-                key="plan_exercise",
-            )
-            col_s, col_r = st.columns(2)
-            with col_s:
-                plan_sets = st.number_input("Sets", min_value=1, max_value=50, key="plan_sets", step=1)
-            with col_r:
-                plan_reps = st.number_input("Reps / Set", min_value=1, max_value=50, key="plan_reps", step=1)
-
-            st.markdown("")
-            if st.button("▶ Start Workout", type="primary", use_container_width=True, key="start_session_button"):
-                _start_workout(plan_exercise, plan_sets, plan_reps)
-        else:
-            exercise = st.session_state.get("exercise_type")
-            sets = st.session_state.get("target_sets")
-            reps = st.session_state.get("reps_per_set")
-
-            st.info(f"**{exercise}**\n\nTarget: **{sets} Sets × {reps} Reps**")
-
-            if st.button("⏹ End Workout", use_container_width=True, key="end_session_button"):
-                _end_workout(exercise)
-
-            st.divider()
-            st.subheader("Live Summary")
-            st.metric("Total Reps", f"{st.session_state.get('reps', 0)}")
-            st.metric("Current Set", f"{st.session_state.get('current_set_reps', 0)} / {reps}")
-            st.metric("Sets Completed", f"{st.session_state.get('sets_completed', 0)} / {sets}")
+    with col_star:
+        st.markdown(
+            f'<a class="gh-star-pill" href="https://github.com/thatvivekhingu/Ai-Based-Gym-Coach" '
+            f'target="_blank" rel="noopener noreferrer" title="Star on GitHub">'
+            f'<svg class="gh-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">'
+            f'<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 '
+            f'0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 '
+            f'1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 '
+            f'0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 '
+            f'1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 '
+            f'3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 '
+            f'8c0-4.42-3.58-8-8-8z"/>'
+            f"</svg>"
+            f'<svg class="star-icon" viewBox="0 0 24 24" fill="rgba(245, 158, 11, 0.25)" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            f'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'
+            f"</svg>"
+            f'<span class="star-count">{stars}</span>'
+            f"</a>",
+            unsafe_allow_html=True,
+        )
 
 
 def _render_workout_studio() -> None:
-    """Render the active 2-column camera + live metrics workout studio."""
+    """Render the active 2-column camera + live metrics workout studio (stacks on mobile)."""
     exercise = st.session_state.get("exercise_type", "Squats")
     total_reps = st.session_state.get("reps", 0)
     current_set_reps = st.session_state.get("current_set_reps", 0)
     reps_per_set = max(1, int(st.session_state.get("reps_per_set", 10) or 1))
     sets_completed = st.session_state.get("sets_completed", 0)
     target_sets = max(1, int(st.session_state.get("target_sets", 3) or 1))
+
+    st.divider()
 
     col_cam, col_stats = st.columns([1.35, 1], gap="large")
 
@@ -302,7 +307,11 @@ def _render_workout_studio() -> None:
             st.markdown("#### 📐 Form & Biomechanics")
             _render_exercise_metrics(exercise)
 
-        if st.button("⏹ End Session", use_container_width=True, key="main_end_session_btn"):
+        with st.container(border=True):
+            st.markdown("#### ⚡ Live Summary")
+            st.caption(f"**Active Exercise:** {exercise} &nbsp;|&nbsp; **Plan:** {target_sets} Sets × {reps_per_set} Reps")
+
+        if st.button("⏹ End Workout / End Session", type="primary", use_container_width=True, key="main_end_session_btn"):
             _end_workout(exercise)
 
     if context.state.playing:
@@ -310,86 +319,61 @@ def _render_workout_studio() -> None:
         st.rerun()
 
 
-@st.dialog("🎯 Exercise Form Guide", width="large")
-def _show_full_guide_dialog(exercise: str, img_path: str, guide: dict) -> None:
-    """Display the full-size form guide image and tips in a modal dialog."""
-    st.subheader(f"{exercise} — Form Guide")
-    col_img, col_info = st.columns([1.3, 1], gap="medium")
-    with col_img:
-        st.image(img_path, use_container_width=True)
-    with col_info:
-        st.caption(f"**Target Muscles:** {guide.get('focus', '')}")
-        st.info(f"📷 **Camera Setup:** {guide.get('camera', '')}")
-        st.markdown("**Key Form Tips:**")
-        for tip in guide.get("tips", []):
-            st.markdown(f"- {tip}")
+def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) -> None:
+    """Render a clean exercise option card with pose-tracked video and Start button."""
+    guide = EXERCISE_GUIDE.get(ex_name, {})
+    with st.container(border=True):
+        st.markdown(f"#### 🎯 {ex_name}")
 
-
-def _render_pre_workout_dashboard() -> None:
-    """Render user-friendly pre-workout setup card and exercise form guide."""
-    selected_ex = st.session_state.get("plan_exercise", EXERCISE_OPTIONS[0])
-    selected_sets = st.session_state.get("plan_sets", 3)
-    selected_reps = st.session_state.get("plan_reps", 10)
-    guide = EXERCISE_GUIDE.get(selected_ex, {})
-
-    col_ready, col_guide = st.columns([1.15, 1], gap="large")
-
-    with col_ready:
-        st.markdown(
-            f"""
-            <div class="hero-card">
-                <span class="tip-pill">READY TO TRAIN</span>
-                <h3 style="margin: 8px 0 4px; color:#FFFFFF;">{selected_ex}</h3>
-                <p style="color:#94A3B8; margin-bottom: 18px;">
-                    Planned Volume: <strong style="color:#f5a623;">{selected_sets} Sets</strong>
-                    &nbsp;×&nbsp;
-                    <strong style="color:#f5a623;">{selected_reps} Reps</strong>
-                </p>
-                <p style="color:#CBD5E1; font-size:0.92rem; margin-bottom: 0;">
-                    Adjust your exercise, sets, or reps in the left sidebar anytime, then hit
-                    <strong>Start Workout</strong> below to turn on your camera and AI voice coach.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if st.button("▶ Start Workout Now", type="primary", use_container_width=True, key="main_start_btn"):
-            _start_workout(selected_ex, selected_sets, selected_reps)
-
-    with col_guide:
-        img_rel = guide.get("image")
-        img_path = Path(img_rel) if img_rel else None
-        if guide and img_path and img_path.exists():
-            img_b64 = base64.b64encode(img_path.read_bytes()).decode("utf-8")
-            tips_html = "".join(f"<li>{tip}</li>" for tip in guide["tips"])
+        vid_rel = guide.get("video", "")
+        v_b64 = _load_video_b64(vid_rel) if vid_rel else ""
+        if v_b64:
             st.markdown(
-                f'<div class="form-guide-card" tabindex="0">'
-                f'<img src="data:image/jpeg;base64,{img_b64}" alt="{selected_ex} Form Guide" />'
-                f'<div class="form-guide-footer">'
-                f'<span class="form-guide-title">🎯 {selected_ex} Form Guide</span>'
-                f'<span class="form-guide-hint">Hover / Tap for Tips</span>'
-                f"</div>"
-                f'<div class="form-guide-overlay">'
-                f"<h4>🎯 {selected_ex} Form Guide</h4>"
-                f'<p><strong>Target Muscles:</strong> {guide["focus"]}</p>'
-                f'<p><strong>📷 Camera Setup:</strong> {guide["camera"]}</p>'
-                f'<p style="margin-bottom:4px;"><strong>Key Form Tips:</strong></p>'
-                f"<ul>{tips_html}</ul>"
-                f"</div>"
+                f'<div class="guide-video-wrap">'
+                f'<div class="pose-hud-badge"><span class="pose-hud-dot"></span><span>POSE TRACKING</span></div>'
+                f'<video autoplay muted loop playsinline>'
+                f'<source src="data:video/mp4;base64,{v_b64}" type="video/mp4" />'
+                f"</video>"
                 f"</div>",
                 unsafe_allow_html=True,
             )
-            if st.button("🔍 View Full Image", use_container_width=True, key="view_full_guide_btn"):
-                _show_full_guide_dialog(selected_ex, str(img_path), guide)
-        else:
-            with st.container(border=True):
-                st.markdown(f"#### 🎯 {selected_ex} Form Guide")
-                if guide:
-                    st.caption(f"**Target Muscles:** {guide['focus']}")
-                    st.info(f"📷 **Camera Setup:** {guide['camera']}")
-                    st.markdown("**Key Form Tips:**")
-                    for tip in guide["tips"]:
-                        st.markdown(f"- {tip}")
+
+        if guide:
+            with st.expander(f"📋 {ex_name} Form Guide", expanded=False):
+                st.caption(f"**Target Muscles:** {guide['focus']}")
+                st.info(f"📷 **Camera Setup:** {guide['camera']}")
+                st.markdown("**Key Form Tips:**")
+                for tip in guide["tips"]:
+                    st.markdown(f"- {tip}")
+
+        if st.button(f"▶ Start {ex_name}", type="primary", use_container_width=True, key=f"start_ex_{ex_name}"):
+            _start_workout(ex_name, selected_sets, selected_reps)
+
+
+def _render_pre_workout_dashboard() -> None:
+    """Render exercise-first Workout Setup with session target and video preview beneath each option."""
+    st.divider()
+    st.markdown("### 🏋️ Which exercise would you like to do?")
+    st.caption("Set your target volume, preview the pose-tracked form demo, and tap Start.")
+
+    with st.container(border=True):
+        st.markdown('<span class="tip-pill">SESSION TARGET</span>', unsafe_allow_html=True)
+        c_sets, c_reps = st.columns(2)
+        with c_sets:
+            selected_sets = st.number_input("Sets", min_value=1, max_value=50, key="plan_sets", step=1)
+        with c_reps:
+            selected_reps = st.number_input("Reps per Set", min_value=1, max_value=50, key="plan_reps", step=1)
+
+    st.markdown("")
+
+    # Responsive 2-column grid on desktop, stacks cleanly to 1-column on mobile
+    for idx in range(0, len(EXERCISE_OPTIONS), 2):
+        cols = st.columns(2, gap="large")
+        with cols[0]:
+            _render_exercise_card(EXERCISE_OPTIONS[idx], selected_sets, selected_reps)
+        if idx + 1 < len(EXERCISE_OPTIONS):
+            with cols[1]:
+                _render_exercise_card(EXERCISE_OPTIONS[idx + 1], selected_sets, selected_reps)
 
 
 def _render_workout_history() -> None:
@@ -439,15 +423,38 @@ def main():
 
     init_db()
 
-    if not render_login_wall():
-        return
+    if not st.session_state.get("username") or not isinstance(st.session_state.get("user_id"), int):
+        st.query_params["page"] = "home"
+        st.rerun()
 
     initial_session_defaults()
     _init_voice_pipeline()
 
     workout_started = st.session_state.get("workout_started", False)
 
-    _render_sidebar(workout_started)
+    if st.session_state.pop("scroll_to_top_once", False):
+        components.html(
+            """
+            <script>
+            function scrollTopNow() {
+                try {
+                    const pDoc = window.parent.document;
+                    const brand = pDoc.querySelector(".studio-brand");
+                    if (brand) brand.scrollIntoView({ block: "start" });
+                    pDoc.querySelectorAll("*").forEach(function (el) {
+                        if (el.scrollTop && el.scrollTop > 0) el.scrollTop = 0;
+                    });
+                    window.parent.scrollTo(0, 0);
+                } catch (e) {}
+            }
+            scrollTopNow();
+            setTimeout(scrollTopNow, 60);
+            setTimeout(scrollTopNow, 220);
+            </script>
+            """,
+            height=0,
+        )
+
     _render_header()
 
     if st.session_state.get("audio_to_play"):
@@ -465,10 +472,9 @@ def main():
         with st.expander("📅 View Workout History", expanded=False):
             _render_workout_history()
     else:
-        tab_setup, tab_history = st.tabs(["🏋️ Workout Setup", "📊 Workout History"])
-        with tab_setup:
-            _render_pre_workout_dashboard()
-        with tab_history:
+        _render_pre_workout_dashboard()
+        st.divider()
+        with st.expander("📊 Workout History", expanded=False):
             _render_workout_history()
 
 
