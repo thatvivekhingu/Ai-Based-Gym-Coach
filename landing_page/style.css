@@ -1450,27 +1450,6 @@ img {
     gap: 8px;
 }
 
-.book-flip-btn {
-    padding: 8px 18px;
-    border-radius: 999px;
-    border: 1px solid rgba(245, 166, 35, 0.38);
-    background: rgba(245, 166, 35, 0.08);
-    color: #f5a623;
-    font-family: var(--font-body);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
-}
-
-.book-flip-btn:hover {
-    background: rgba(245, 166, 35, 0.16);
-    border-color: rgba(245, 166, 35, 0.7);
-    transform: translateY(-1px);
-}
-
 .book-hint {
     font-family: var(--font-body);
     font-size: 11px;
