@@ -580,10 +580,16 @@ div[data-testid="stHorizontalBlock"]:has(.studio-brand) > div[data-testid="stCol
     font-size: 1.2rem !important;
   }
 
-  iframe[height="0"],
-  [data-testid="stIFrame"]:has(iframe[height="0"]) {
+  iframe[height="0"]:not([title*="webrtc"]),
+  [data-testid="stIFrame"]:has(iframe[height="0"]:not([title*="webrtc"])) {
     display: none !important;
     height: 0 !important;
     margin: 0 !important;
+  }
+
+  iframe[title*="webrtc"] {
+    display: block !important;
+    width: 100% !important;
+    min-height: 54px !important;
   }
 }
