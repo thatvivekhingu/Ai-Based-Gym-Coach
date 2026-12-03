@@ -295,10 +295,104 @@
             </div>
         </div>
 
+        <div class="footer-book-showcase">
+            <div class="book-stage" id="book-stage" role="button" tabindex="0" aria-label="Interactive 3D AI Gym Coach Book — click to flip between front and back cover">
+                <div class="book-shadow" aria-hidden="true"></div>
+                <div class="book-3d" id="book-3d">
+                    <div class="book-face-front">
+                        <img src="./images/book-front.jpg" alt="AI Gym Coach Vol. 02 — Front Cover" />
+                        <div class="book-glare" id="book-glare" aria-hidden="true"></div>
+                    </div>
+                    <div class="book-face-spine" aria-hidden="true">
+                        <span class="spine-code">02</span>
+                        <span class="spine-title">AI GYM COACH</span>
+                        <span class="spine-badge">VH</span>
+                    </div>
+                    <div class="book-face-pages" aria-hidden="true"></div>
+                    <div class="book-face-top" aria-hidden="true"></div>
+                    <div class="book-face-bottom" aria-hidden="true"></div>
+                    <div class="book-face-back">
+                        <img src="./images/book-back.jpg" alt="AI Gym Coach Vol. 02 — Back Cover" />
+                    </div>
+                </div>
+            </div>
+            <div class="book-controls">
+                <button type="button" class="book-flip-btn" id="book-flip-btn">↻ Flip to Back Cover</button>
+                <span class="book-hint">Move cursor to tilt • Click book to flip</span>
+            </div>
+        </div>
+
         <footer class="footer">
             <span>Created by Vivek Hingu</span>
         </footer>
     </section>
+
+    <script>
+    (function () {
+        const stage = document.getElementById('book-stage');
+        const book = document.getElementById('book-3d');
+        const glare = document.getElementById('book-glare');
+        const flipBtn = document.getElementById('book-flip-btn');
+        if (!stage || !book) return;
+
+        let flipped = false;
+        let tiltX = 4;
+        let tiltY = -20;
+
+        function applyTransform() {
+            const baseY = flipped ? 180 : 0;
+            book.style.transform = `rotateX(${tiltX}deg) rotateY(${baseY + tiltY}deg)`;
+        }
+
+        function toggleFlip() {
+            flipped = !flipped;
+            tiltX = 4;
+            tiltY = flipped ? 18 : -20;
+            applyTransform();
+            if (flipBtn) {
+                flipBtn.textContent = flipped ? '↻ Flip to Front Cover' : '↻ Flip to Back Cover';
+            }
+        }
+
+        stage.addEventListener('click', toggleFlip);
+        stage.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleFlip();
+            }
+        });
+        if (flipBtn) {
+            flipBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                toggleFlip();
+            });
+        }
+
+        stage.addEventListener('mousemove', function (e) {
+            const r = stage.getBoundingClientRect();
+            const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+            const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+            tiltY = nx * 24;
+            tiltX = -ny * 12;
+            applyTransform();
+            if (glare) {
+                const px = ((e.clientX - r.left) / r.width) * 100;
+                const py = ((e.clientY - r.top) / r.height) * 100;
+                glare.style.opacity = '0.28';
+                glare.style.background = `radial-gradient(circle 220px at ${px}% ${py}%, rgba(255,255,255,0.45), transparent 75%)`;
+            }
+        });
+
+        stage.addEventListener('mouseleave', function () {
+            tiltX = 4;
+            tiltY = flipped ? 18 : -20;
+            applyTransform();
+            if (glare) glare.style.opacity = '0';
+        });
+
+        applyTransform();
+    })();
+    </script>
 </body>
 
 </html>

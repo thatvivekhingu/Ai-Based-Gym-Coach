@@ -22,6 +22,15 @@ def _embed_media_assets(html: str, landing_dir: Path) -> str:
                 f"data:image/jpeg;base64,{b64}",
             )
 
+    for book_img in ("book-front.jpg", "book-back.jpg"):
+        book_file = images_dir / book_img
+        if book_file.exists():
+            b64 = base64.b64encode(book_file.read_bytes()).decode("utf-8")
+            html = html.replace(
+                f"./images/{book_img}",
+                f"data:image/jpeg;base64,{b64}",
+            )
+
     video_file = landing_dir / "videos" / "video.mp4"
     if video_file.exists():
         v_b64 = base64.b64encode(video_file.read_bytes()).decode("utf-8")
