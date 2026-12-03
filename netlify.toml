@@ -1,0 +1,6 @@
+[build]
+  publish = "landing_page"
+
+[build.environment]
+  # mediapipe==0.10.14 ships wheels only up to Python 3.12
+  PYTHON_VERSION = "3.12"
