@@ -100,7 +100,12 @@ def _init_voice_pipeline():
         if not api_key and hasattr(st, "secrets") and "GROQ_API_KEY" in st.secrets:
             api_key = st.secrets["GROQ_API_KEY"]
 
-        groq_client = Groq(api_key=api_key)
+        api_key = str(api_key).strip()
+        if not api_key:
+            st.session_state.voice_pipeline = None
+            return
+
+        groq_client = Groq(api_key=api_key, timeout=10.0)
         llm_coach = LLMCoach(groq_client)
         tts = TextToSpeech()
         st.session_state.voice_pipeline = VoicePipeline(llm_coach, tts)
