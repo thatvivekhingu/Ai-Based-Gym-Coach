@@ -2,7 +2,7 @@
 
 # 🏋️ AI Based Gym Coach
 
-**Real-time computer vision workout tracking, form correction, and proactive AI voice coaching.**
+**Real-time computer vision workout tracking across 10 exercises, form correction, and proactive AI voice coaching.**
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Live_Demo-Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://ai-based-gym-coach-v1.streamlit.app/)
@@ -25,6 +25,23 @@
 
 ### 3. Live Workout Coach & Biomechanics
 ![Live Workout Coach](static/screenshots/live-coach.png)
+
+---
+
+## 🏋️ Supported Exercises (10 Total)
+
+| # | Exercise | Primary Landmarks & Thresholds | Wrong-Form Checks |
+| :---: | :--- | :--- | :--- |
+| 1 | **Squats** | Hip–Knee–Ankle (`< 100°` → `>= 160°`) | `TOO HIGH` depth, forward back lean (`< 130°`) |
+| 2 | **Push-ups** | Shoulder–Elbow–Wrist (`< 90°` → `> 160°`) | Body alignment (`<= 140°`), `SAGGING` / `PIKED UP` (`±0.08`) |
+| 3 | **Biceps Curls (Dumbbell)** | Shoulder–Elbow–Wrist (`< 50°` → `> 160°`) | `ELBOW DRIFTING` (`> 0.06`), `SWINGING` (`> 15°`) |
+| 4 | **Shoulder Press** | Shoulder–Elbow–Wrist (`> 160°` → `< 90°`) | `Slight Arch` (`< 160°`), `Excessive Arch` (`< 140°`) |
+| 5 | **Lunges** | Front Hip–Knee–Ankle (`< 100°` → `> 160°`) | `OFF BALANCE` (`\|shoulder_mid_x - hip_mid_x\| > 0.10`) |
+| 6 | **Jumping Jacks** | Hip–Shoulder–Wrist (`> 145°`) + Hip–Ankle spread (`>= 1.35x`) | `ARMS LOW`, `FEET NARROW` |
+| 7 | **Pull-ups / Chin-ups** | Shoulder–Elbow–Wrist (`> 160°` hang → `< 60°` top) | `KIPPING` leg-swing (`\|hip_x - ankle_x\| > 0.08`) |
+| 8 | **Tricep Dips** | Shoulder–Elbow–Wrist (`< 90°` → `> 160°`) | `EXCESSIVE LEAN` (`torso_angle < 125°`) |
+| 9 | **Plank Hold** | Shoulder–Hip–Ankle (`> 160°`) + hold timer (`s`) | `Poor Form` alignment, `SAGGING` / `PIKED UP` (`±0.08`) |
+| 10 | **Mountain Climbers** | Shoulder–Hip–Knee drive (`< 85°` → `> 135°`) | `SAGGING` / `PIKED UP` plank hips (`±0.09`) |
 
 ---
 

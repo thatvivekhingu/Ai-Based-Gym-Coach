@@ -119,6 +119,16 @@ EXERCISE_GUIDE = {
             "Hold steady — timer counts seconds while form stays aligned",
         ],
     },
+    "Mountain Climbers": {
+        "focus": "Core, Hip Flexors & Cardio",
+        "camera": "Side view showing your full plank line and alternating knee drives.",
+        "video": "static/videos/mountain-climbers-guide.mp4",
+        "tips": [
+            "Keep shoulders stacked over wrists in a flat plank",
+            "Drive each knee cleanly toward your chest (<85°)",
+            "Avoid letting your hips sag or bounce up",
+        ],
+    },
 }
 
 
@@ -265,6 +275,12 @@ def _render_exercise_metrics(exercise: str) -> None:
         c1, c2, c3 = st.columns(3)
         c1.metric("Hold Time", f"{st.session_state.hold_seconds}s")
         c2.metric("Alignment", st.session_state.body_alignment)
+        c3.metric("Hip Position", st.session_state.hip_status)
+
+    elif exercise == "Mountain Climbers":
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Knee Drive", f"{st.session_state.knee_drive_angle}°")
+        c2.metric("Active Leg", st.session_state.active_leg)
         c3.metric("Hip Position", st.session_state.hip_status)
 
 

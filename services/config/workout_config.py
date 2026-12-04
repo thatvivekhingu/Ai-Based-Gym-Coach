@@ -8,6 +8,7 @@ EXERCISE_OPTIONS=[
     "Pull-ups / Chin-ups",
     "Tricep Dips",
     "Plank Hold",
+    "Mountain Climbers",
 ]
 
 
@@ -62,6 +63,11 @@ METRICS_FIELDS = {
     "Plank Hold": {
         "hold_seconds": 0,
         "body_alignment": "N/A",
+        "hip_status": "N/A",
+    },
+    "Mountain Climbers": {
+        "knee_drive_angle": 0,
+        "active_leg": "N/A",
         "hip_status": "N/A",
     },
 }

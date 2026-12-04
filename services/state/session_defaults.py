@@ -39,6 +39,7 @@ def initial_session_defaults():
         "arm_angle": 0,
         "stance_ratio": 0.0,
         "hold_seconds": 0,
+        "knee_drive_angle": 0,
 
         # Status Fields
         "depth_status": "N/A",
@@ -54,6 +55,7 @@ def initial_session_defaults():
         "kip_status": "N/A",
         "dip_depth": "N/A",
         "lean_status": "N/A",
+        "active_leg": "N/A",
     }
 
     for key, value in defaults.items():

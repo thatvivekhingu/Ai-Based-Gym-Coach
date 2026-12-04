@@ -16,6 +16,7 @@ from detectors.jumping_jacks import JumpingJacksDetector
 from detectors.pullups import PullUpsDetector
 from detectors.tricep_dips import TricepDipsDetector
 from detectors.plank_hold import PlankHoldDetector
+from detectors.mountain_climbers import MountainClimbersDetector
 from services.config.workout_config import POSE_CONNECTIONS
 
 
@@ -49,6 +50,7 @@ class VideoProcessorClass(VideoProcessorBase):
             "Pull-ups / Chin-ups": PullUpsDetector(),
             "Tricep Dips": TricepDipsDetector(),
             "Plank Hold": PlankHoldDetector(),
+            "Mountain Climbers": MountainClimbersDetector(),
         }
 
         self._frame_timestamps_ms = 0
@@ -137,6 +139,8 @@ class VideoProcessorClass(VideoProcessorBase):
             self._draw_overlay_text(img, f"DEPTH: {metrics['dip_depth']} | LEAN: {metrics['lean_status']}")
         elif ex_type == "Plank Hold":
             self._draw_overlay_text(img, f"HOLD: {metrics['hold_seconds']}s | HIP: {metrics['hip_status']}")
+        elif ex_type == "Mountain Climbers":
+            self._draw_overlay_text(img, f"LEG: {metrics['active_leg']} | HIP: {metrics['hip_status']}")
 
     def _draw_overlay_text(self, img, text):
         h, _ = img.shape[:2]

@@ -87,6 +87,12 @@ class VoicePipeline:
             if metrics.get("hip_status") == "PIKED UP":
                 return "Lower your hips slightly so your body forms a straight line."
 
+        elif exercise == "Mountain Climbers":
+            if metrics.get("hip_status") == "SAGGING":
+                return "Keep your core tight and stop your hips from sagging during mountain climbers."
+            if metrics.get("hip_status") == "PIKED UP":
+                return "Lower your hips to stay in a flat plank while driving your knees."
+
         return None
 
     def process_event(self, event, exercise, metrics):
