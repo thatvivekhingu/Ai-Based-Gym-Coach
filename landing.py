@@ -163,7 +163,8 @@ def show_landing():
     google_configured = is_google_auth_configured()
     google_logged_in = sync_google_user_to_session()
 
-    if google_logged_in and st.session_state.pop("google_login_pending", False):
+    if google_logged_in and not st.session_state.get("stay_on_home", False):
+        st.session_state.pop("google_login_pending", None)
         st.session_state["workout_started"] = False
         st.query_params["page"] = "workout"
         st.rerun()
@@ -189,6 +190,7 @@ def show_landing():
             st.rerun()
 
     if submitted:
+        st.session_state.pop("stay_on_home", None)
         clean_user = st.session_state.get("landing_auth_user", "").strip()
         goal = st.session_state.get("landing_auth_goal", "").strip() or "💪 Muscle Building"
         if google_logged_in:

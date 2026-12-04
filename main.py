@@ -319,6 +319,7 @@ def _render_header() -> None:
                 _end_workout(st.session_state.get("exercise_type", "Squats"))
         else:
             if st.button("🏠 Home", key="nav_home_btn"):
+                st.session_state["stay_on_home"] = True
                 st.query_params["page"] = "home"
                 st.rerun()
 
