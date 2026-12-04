@@ -4,10 +4,11 @@
 
 **Real-time computer vision workout tracking, form correction, and proactive AI voice coaching.**
 
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Live_Demo-Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://ai-based-gym-coach-v1.streamlit.app/)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-Pose_Landmarker-0097A7?style=flat-square)](https://developers.google.com/mediapipe)
 [![Groq](https://img.shields.io/badge/Groq-Llama_3.3_70B-F55036?style=flat-square)](https://groq.com/)
+[![Notebook](https://img.shields.io/badge/Notebook-Backend_Math_%26_Accuracy-F37626?style=flat-square&logo=jupyter&logoColor=white)](AI_Gym_Coach_Backend_Analysis.ipynb)
 [![GitHub Stars](https://img.shields.io/github/stars/thatvivekhingu/Ai-Based-Gym-Coach?style=flat-square&color=f59e0b)](https://github.com/thatvivekhingu/Ai-Based-Gym-Coach)
 
 </div>
@@ -36,15 +37,17 @@
 | **Target Latency / Form** | `~100ms` / `95%` | Real-time WebRTC frame processing with biomechanical angle validation |
 | **Voice Coach Latency** | `5s` debounce | Groq `llama-3.3-70b-versatile` + `gTTS` inline audio coaching |
 
-### Benchmark Pose Detection (Real Workout Videos)
+### Benchmark Pose Detection (180 Frames per Exercise Video)
 
-| Exercise | Frames Detected | Detection Rate | Rep Angle Thresholds | Form Checks |
-| :--- | :---: | :---: | :--- | :--- |
-| **Squats** | `271 / 300` | `90.3%` | Knee `< 100°` → `>= 160°` | Depth & torso posture |
-| **Push-ups** | `277 / 277` | `100%` | Elbow `< 90°` → `> 160°` | Hip sag & body alignment |
-| **Biceps Curls** | `599 / 599` | `100%` | Elbow `< 50°` → `> 160°` | Full extension & elbow swing |
-| **Shoulder Press** | `359 / 359` | `100%` | Elbow `> 160°` → `< 90°` | Lockout & symmetry |
-| **Lunges** | `300 / 300` | `100%` | Knee `< 100°` → `> 160°` | Front knee depth & torso uprightness |
+| Exercise | Detection Rate | Pass `@ 0.70` | Pass `@ 0.75` | Avg Visibility | Avg Latency | Rep Thresholds | Wrong-Form Rules |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **Squats** | `98.9%` | `96.7%` | `72.8%` | `79.1%` | `61.3 ms` | Knee `< 100°` → `>= 160°` | `TOO HIGH` / back `< 130°` |
+| **Push-ups** | `100.0%` | `100.0%` | `100.0%` | `89.2%` | `66.9 ms` | Elbow `< 90°` → `> 160°` | `Poor Form` (`<= 140°`), `SAGGING` / `PIKED UP` (`±0.08`) |
+| **Biceps Curls** | `93.3%` | `93.3%` | `93.3%` | `82.9%` | `65.0 ms` | Elbow `< 50°` → `> 160°` | `ELBOW DRIFTING` (`> 0.06`), `SWINGING` (`> 15°`) |
+| **Shoulder Press** | `61.1%` | `61.1%` | `61.1%` | `95.4%` | `71.0 ms` | Elbow `> 160°` → `< 90°` | `Slight Arch` (`< 160°`), `Excessive Arch` (`< 140°`) |
+| **Lunges** | `100.0%` | `100.0%` | `100.0%` | `89.4%` | `58.8 ms` | Knee `< 100°` → `> 160°` | `OFF BALANCE` (`|dx| > 0.10`) |
+
+> 📘 **Full Mathematics & Visual Detection Notebook:** Inspect all vector angle formulas, elbow-drift/wrong-form geometry, annotated photo detections, and benchmark charts in [AI_Gym_Coach_Backend_Analysis.ipynb](AI_Gym_Coach_Backend_Analysis.ipynb).
 
 ---
 
