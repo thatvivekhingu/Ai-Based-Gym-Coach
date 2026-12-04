@@ -41,6 +41,50 @@ def _embed_media_assets(html: str, landing_dir: Path) -> str:
     return html
 
 
+def is_google_auth_configured() -> bool:
+    """Return True if Streamlit [auth] secrets for Google OAuth are configured."""
+    try:
+        auth_sec = st.secrets.get("auth", {})
+        if not auth_sec:
+            return False
+        if "google" in auth_sec:
+            g = auth_sec["google"]
+            return bool(g.get("client_id") and g.get("client_secret"))
+        return bool(auth_sec.get("client_id") and auth_sec.get("client_secret"))
+    except Exception:
+        return False
+
+
+def sync_google_user_to_session() -> bool:
+    """If signed in via Streamlit OIDC (st.user), ensure SQLite user exists and populate session_state."""
+    try:
+        user_obj = getattr(st, "user", None)
+        if not user_obj or not getattr(user_obj, "is_logged_in", False):
+            return False
+        email = str(getattr(user_obj, "email", "") or "").strip()
+        name = str(getattr(user_obj, "name", "") or email or "Athlete").strip()
+        db_key = email or name
+        db_user = get_or_create_user(db_key)
+        st.session_state["username"] = name
+        st.session_state["user_email"] = email
+        st.session_state["user_picture"] = str(getattr(user_obj, "picture", "") or "")
+        st.session_state["user_id"] = int(db_user["id"])
+        st.session_state["auth_provider"] = "google"
+        return True
+    except Exception:
+        return False
+
+
+def _trigger_google_login() -> None:
+    """Invoke Streamlit's OIDC login flow for Google."""
+    auth_sec = st.secrets.get("auth", {})
+    st.session_state["google_login_pending"] = True
+    if "google" in auth_sec:
+        st.login("google")
+    else:
+        st.login()
+
+
 def show_landing():
     init_db()
 
@@ -97,7 +141,9 @@ def show_landing():
             border: none !important;
         }
         [data-testid="stForm"],
-        .st-key-landing_auth_form {
+        .st-key-landing_auth_form,
+        .st-key-google_login_btn,
+        .st-key-google_logout_btn {
             position: fixed !important;
             left: 0 !important;
             top: 0 !important;
@@ -113,11 +159,33 @@ def show_landing():
         unsafe_allow_html=True,
     )
 
+    google_configured = is_google_auth_configured()
+    google_logged_in = sync_google_user_to_session()
+
+    if google_logged_in and st.session_state.pop("google_login_pending", False):
+        st.session_state["workout_started"] = False
+        st.query_params["page"] = "workout"
+        st.rerun()
+
     # Hidden native Streamlit form bridge for landing-page authentication -> direct workout navigation
     with st.form("landing_auth_form"):
         st.text_input("AUTH_USER", key="landing_auth_user", label_visibility="collapsed")
         st.text_input("AUTH_GOAL", key="landing_auth_goal", label_visibility="collapsed")
         submitted = st.form_submit_button("START_WORKOUT_TRIGGER")
+
+    if st.button("GOOGLE_LOGIN_TRIGGER", key="google_login_btn"):
+        if google_configured:
+            _trigger_google_login()
+        else:
+            st.toast("Configure [auth] Google OAuth credentials in Streamlit Secrets first.", icon="⚠️")
+
+    if st.button("GOOGLE_LOGOUT_TRIGGER", key="google_logout_btn"):
+        for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending"):
+            st.session_state.pop(k, None)
+        try:
+            st.logout()
+        except Exception:
+            st.rerun()
 
     if submitted:
         clean_user = st.session_state.get("landing_auth_user", "").strip()
@@ -159,6 +227,13 @@ def show_landing():
 
     # Embed gallery images and demo video as base64 data URIs so they render inside Streamlit's iframe
     html = _embed_media_assets(html, LANDING_DIR)
+
+    # Inject Google Auth state for the landing page UI
+    g_name = (st.session_state.get("username", "") if google_logged_in else "").replace('"', "&quot;")
+    html = html.replace(
+        "<body>",
+        f'<body data-google-configured="{str(google_configured).lower()}" data-google-user="{g_name}">',
+    )
 
     interaction_script = """
     <script>
@@ -234,6 +309,62 @@ def show_landing():
                 e.preventDefault();
                 submitLandingAuth();
             });
+        }
+
+        const googleBtn = document.getElementById("google-login-btn");
+        if (googleBtn) {
+            googleBtn.addEventListener("click", function (e) {
+                e.preventDefault();
+                const configured = document.body.getAttribute("data-google-configured") === "true";
+                const errBox = document.getElementById("hero-auth-error");
+                if (!configured) {
+                    if (errBox) {
+                        errBox.textContent = "Google Sign-In is not configured yet in Streamlit Secrets — enter a username above to continue.";
+                        errBox.style.display = "block";
+                    }
+                    return;
+                }
+                try {
+                    const parentDoc = window.parent.document;
+                    const gTrigger = Array.from(parentDoc.querySelectorAll("button"))
+                        .find(function (btn) {
+                            return btn.innerText && btn.innerText.includes("GOOGLE_LOGIN_TRIGGER");
+                        });
+                    if (gTrigger) gTrigger.click();
+                } catch (err) {
+                    console.error(err);
+                }
+            });
+        }
+
+        const googleLogoutBtn = document.getElementById("google-logout-link");
+        if (googleLogoutBtn) {
+            googleLogoutBtn.addEventListener("click", function (e) {
+                e.preventDefault();
+                try {
+                    const parentDoc = window.parent.document;
+                    const outTrigger = Array.from(parentDoc.querySelectorAll("button"))
+                        .find(function (btn) {
+                            return btn.innerText && btn.innerText.includes("GOOGLE_LOGOUT_TRIGGER");
+                        });
+                    if (outTrigger) outTrigger.click();
+                } catch (err) {
+                    console.error(err);
+                }
+            });
+        }
+
+        const loggedUser = document.body.getAttribute("data-google-user");
+        if (loggedUser) {
+            const userInput = document.getElementById("hero-username");
+            if (userInput && !userInput.value) userInput.value = loggedUser;
+            const signedBar = document.getElementById("google-signed-bar");
+            const signedName = document.getElementById("google-signed-name");
+            if (signedBar && signedName) {
+                signedName.textContent = loggedUser;
+                signedBar.style.display = "inline-flex";
+            }
+            if (googleBtn) googleBtn.style.display = "none";
         }
 
         const heroUsername = document.getElementById("hero-username");

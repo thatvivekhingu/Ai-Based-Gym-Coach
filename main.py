@@ -10,7 +10,7 @@ import streamlit.components.v1 as components
 from groq import Groq
 from streamlit_webrtc import WebRtcMode, webrtc_streamer
 
-from landing import show_landing
+from landing import show_landing, sync_google_user_to_session
 from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
@@ -510,8 +510,9 @@ def main():
     init_db()
 
     if not st.session_state.get("username") or not isinstance(st.session_state.get("user_id"), int):
-        st.query_params["page"] = "home"
-        st.rerun()
+        if not sync_google_user_to_session():
+            st.query_params["page"] = "home"
+            st.rerun()
 
     initial_session_defaults()
     _init_voice_pipeline()

@@ -29,3 +29,6 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 
+# Streamlit Secrets
+.streamlit/secrets.toml
+
