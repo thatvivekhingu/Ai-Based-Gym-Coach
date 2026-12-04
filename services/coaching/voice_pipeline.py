@@ -64,6 +64,29 @@ class VoicePipeline:
             if balance == "OFF BALANCE":
                 return "The user is losing balance during the lunge — feet should be hip-width apart."
 
+        elif exercise == "Jumping Jacks":
+            jack_form = metrics.get("jack_form", "")
+            if jack_form == "ARMS LOW":
+                return "Raise both arms higher overhead on each jumping jack."
+            if jack_form == "FEET NARROW":
+                return "Jump your feet wider apart to match your overhead arm raise."
+
+        elif exercise == "Pull-ups / Chin-ups":
+            if metrics.get("kip_status") == "KIPPING":
+                return "Control your legs and avoid kipping or swinging during the pull-up."
+
+        elif exercise == "Tricep Dips":
+            if metrics.get("lean_status") == "EXCESSIVE LEAN":
+                return "Keep your torso more upright and avoid excessive forward lean during dips."
+
+        elif exercise == "Plank Hold":
+            if metrics.get("body_alignment") == "Poor Form":
+                return "Straighten your body into a rigid plank line from shoulders to ankles."
+            if metrics.get("hip_status") == "SAGGING":
+                return "Brace your core and lift your sagging hips during the plank."
+            if metrics.get("hip_status") == "PIKED UP":
+                return "Lower your hips slightly so your body forms a straight line."
+
         return None
 
     def process_event(self, event, exercise, metrics):

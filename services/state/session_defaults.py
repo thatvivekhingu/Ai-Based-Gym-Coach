@@ -30,12 +30,15 @@ def initial_session_defaults():
         # User Profile
         "workout_goal": "⚡ General Fitness",
 
-        # Common Angles
+        # Common Angles & Hold Time
         "knee_angle": 0,
         "back_angle": 0,
         "elbow_angle": 0,
         "front_knee_angle": 0,
         "torso_angle": 0,
+        "arm_angle": 0,
+        "stance_ratio": 0.0,
+        "hold_seconds": 0,
 
         # Status Fields
         "depth_status": "N/A",
@@ -46,6 +49,11 @@ def initial_session_defaults():
         "extension_status": "N/A",
         "back_arch_status": "N/A",
         "balance_status": "N/A",
+        "jack_form": "N/A",
+        "pull_status": "N/A",
+        "kip_status": "N/A",
+        "dip_depth": "N/A",
+        "lean_status": "N/A",
     }
 
     for key, value in defaults.items():

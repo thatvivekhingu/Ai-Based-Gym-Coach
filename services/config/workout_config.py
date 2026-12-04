@@ -3,7 +3,11 @@ EXERCISE_OPTIONS=[
     "Push-ups",
     "Biceps Curls (Dumbbell)",
     "Shoulder Press",
-    "Lunges"
+    "Lunges",
+    "Jumping Jacks",
+    "Pull-ups / Chin-ups",
+    "Tricep Dips",
+    "Plank Hold",
 ]
 
 
@@ -39,6 +43,26 @@ METRICS_FIELDS = {
         "front_knee_angle": 0,
         "torso_angle": 0,
         "balance_status": "N/A",
+    },
+    "Jumping Jacks": {
+        "arm_angle": 0,
+        "stance_ratio": 0.0,
+        "jack_form": "N/A",
+    },
+    "Pull-ups / Chin-ups": {
+        "elbow_angle": 0,
+        "pull_status": "N/A",
+        "kip_status": "N/A",
+    },
+    "Tricep Dips": {
+        "elbow_angle": 0,
+        "dip_depth": "N/A",
+        "lean_status": "N/A",
+    },
+    "Plank Hold": {
+        "hold_seconds": 0,
+        "body_alignment": "N/A",
+        "hip_status": "N/A",
     },
 }
 

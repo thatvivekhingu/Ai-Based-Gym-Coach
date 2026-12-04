@@ -79,6 +79,46 @@ EXERCISE_GUIDE = {
             "Drive back up through your front heel",
         ],
     },
+    "Jumping Jacks": {
+        "focus": "Full-Body Cardio & Conditioning",
+        "camera": "Front view showing full body from overhead hands to feet.",
+        "video": "",
+        "tips": [
+            "Raise both arms above 145° overhead at the top",
+            "Jump feet wider than hip-width in sync with arms",
+            "Land softly on the balls of your feet",
+        ],
+    },
+    "Pull-ups / Chin-ups": {
+        "focus": "Lats, Upper Back & Biceps",
+        "camera": "Front or 45° angle showing bar grip, torso, and legs.",
+        "video": "",
+        "tips": [
+            "Start each rep from a full dead hang (>160° elbow)",
+            "Pull smoothly until your chin clears the bar (<60°)",
+            "Keep legs steady and avoid kipping or swinging",
+        ],
+    },
+    "Tricep Dips": {
+        "focus": "Triceps, Chest & Anterior Delts",
+        "camera": "Side view showing shoulder, elbow, wrist, and torso.",
+        "video": "",
+        "tips": [
+            "Lower until elbows reach ~90° without shrugging shoulders",
+            "Keep your torso upright with minimal forward lean",
+            "Press back up to a clean elbow lockout (>160°)",
+        ],
+    },
+    "Plank Hold": {
+        "focus": "Core Stability, Abs & Lower Back",
+        "camera": "Side view showing your full body line from shoulders to ankles.",
+        "video": "",
+        "tips": [
+            "Maintain a straight line (>160°) from shoulders to ankles",
+            "Brace your core so hips stay level (no sagging or piking)",
+            "Hold steady — timer counts seconds while form stays aligned",
+        ],
+    },
 }
 
 
@@ -202,6 +242,30 @@ def _render_exercise_metrics(exercise: str) -> None:
         c1.metric("Front Knee", f"{st.session_state.front_knee_angle}°")
         c2.metric("Torso Angle", f"{st.session_state.torso_angle}°")
         c3.metric("Balance", st.session_state.balance_status)
+
+    elif exercise == "Jumping Jacks":
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Arm Angle", f"{st.session_state.arm_angle}°")
+        c2.metric("Stance Ratio", f"{st.session_state.stance_ratio}x")
+        c3.metric("Form", st.session_state.jack_form)
+
+    elif exercise == "Pull-ups / Chin-ups":
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Elbow Angle", f"{st.session_state.elbow_angle}°")
+        c2.metric("Pull Status", st.session_state.pull_status)
+        c3.metric("Kip Check", st.session_state.kip_status)
+
+    elif exercise == "Tricep Dips":
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Elbow Angle", f"{st.session_state.elbow_angle}°")
+        c2.metric("Dip Depth", st.session_state.dip_depth)
+        c3.metric("Torso Lean", st.session_state.lean_status)
+
+    elif exercise == "Plank Hold":
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Hold Time", f"{st.session_state.hold_seconds}s")
+        c2.metric("Alignment", st.session_state.body_alignment)
+        c3.metric("Hip Position", st.session_state.hip_status)
 
 
 @st.cache_data(ttl=300, show_spinner=False)

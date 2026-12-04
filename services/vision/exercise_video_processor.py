@@ -12,6 +12,10 @@ from detectors.pushup import PushUpDetector
 from detectors.biceps_curl import BicepsCurlDetector
 from detectors.shoulder_press import ShoulderPressDetector
 from detectors.lunges import LungesDetector
+from detectors.jumping_jacks import JumpingJacksDetector
+from detectors.pullups import PullUpsDetector
+from detectors.tricep_dips import TricepDipsDetector
+from detectors.plank_hold import PlankHoldDetector
 from services.config.workout_config import POSE_CONNECTIONS
 
 
@@ -41,6 +45,10 @@ class VideoProcessorClass(VideoProcessorBase):
             "Biceps Curls (Dumbbell)": BicepsCurlDetector(),
             "Shoulder Press": ShoulderPressDetector(),
             "Lunges": LungesDetector(),
+            "Jumping Jacks": JumpingJacksDetector(),
+            "Pull-ups / Chin-ups": PullUpsDetector(),
+            "Tricep Dips": TricepDipsDetector(),
+            "Plank Hold": PlankHoldDetector(),
         }
 
         self._frame_timestamps_ms = 0
@@ -121,6 +129,18 @@ class VideoProcessorClass(VideoProcessorBase):
             self._draw_press_overlays(img, metrics)
         elif ex_type == "Lunges":
             self._draw_lunge_overlays(img, metrics)
+        elif ex_type == "Jumping Jacks":
+            self._draw_overlay_text(img, f"FORM: {metrics['jack_form']} | STANCE: {metrics['stance_ratio']}x")
+        elif ex_type == "Pull-ups / Chin-ups":
+            self._draw_overlay_text(img, f"PULL: {metrics['pull_status']} | KIP: {metrics['kip_status']}")
+        elif ex_type == "Tricep Dips":
+            self._draw_overlay_text(img, f"DEPTH: {metrics['dip_depth']} | LEAN: {metrics['lean_status']}")
+        elif ex_type == "Plank Hold":
+            self._draw_overlay_text(img, f"HOLD: {metrics['hold_seconds']}s | HIP: {metrics['hip_status']}")
+
+    def _draw_overlay_text(self, img, text):
+        h, _ = img.shape[:2]
+        cv2.putText(img, text, (20, h - 20), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
 
 
     def _draw_squats_overlays(self, img, metrics):
