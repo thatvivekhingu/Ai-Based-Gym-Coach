@@ -38,7 +38,7 @@ class LLMCoach:
                     model=model_name,
                     messages=messages,
                     temperature=0.4,
-                    max_tokens=80,
+                    max_tokens=256,
                 )
                 self.model = model_name
                 break
