@@ -65,6 +65,7 @@ def sync_google_user_to_session() -> bool:
         name = str(getattr(user_obj, "name", "") or email or "Athlete").strip()
         db_key = email or name
         db_user = get_or_create_user(db_key)
+        migrate_legacy_user_id(f"user_{name.lower().replace(' ', '_')}", int(db_user["id"]))
         st.session_state["username"] = name
         st.session_state["user_email"] = email
         st.session_state["user_picture"] = str(getattr(user_obj, "picture", "") or "")
@@ -190,13 +191,19 @@ def show_landing():
     if submitted:
         clean_user = st.session_state.get("landing_auth_user", "").strip()
         goal = st.session_state.get("landing_auth_goal", "").strip() or "💪 Muscle Building"
-        if clean_user:
+        if google_logged_in:
+            st.session_state["workout_goal"] = goal
+            st.session_state["workout_started"] = False
+            st.query_params["page"] = "workout"
+            st.rerun()
+        elif clean_user:
             user = get_or_create_user(clean_user)
             legacy_id = f"user_{clean_user.lower().replace(' ', '_')}"
             migrate_legacy_user_id(legacy_id, user["id"])
 
             st.session_state["username"] = clean_user
             st.session_state["user_id"] = int(user["id"])
+            st.session_state["auth_provider"] = "guest"
             st.session_state["workout_goal"] = goal
             st.session_state["workout_started"] = False
             st.query_params["page"] = "workout"

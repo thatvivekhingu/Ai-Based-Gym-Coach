@@ -436,9 +436,73 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) 
             _start_workout(ex_name, selected_sets, selected_reps)
 
 
+def _render_user_profile() -> None:
+    """Render compact signed-in athlete profile card with ID, email, all-time stats, and Sign Out."""
+    username = str(st.session_state.get("username", "Athlete"))
+    user_id = st.session_state.get("user_id", 0)
+    user_email = str(st.session_state.get("user_email", "") or "")
+    user_picture = str(st.session_state.get("user_picture", "") or "")
+    goal = str(st.session_state.get("workout_goal", "⚡ General Fitness"))
+    is_google = st.session_state.get("auth_provider") == "google"
+
+    rows = get_users_exercises(user_id) if isinstance(user_id, int) else []
+    total_reps = sum(int(r["reps"] or 0) for r in rows)
+    total_sets = sum(int(r["sets"] or 0) for r in rows)
+    total_time = sum(int(r["time"] or 0) for r in rows)
+
+    initial = (username[:1] or "A").upper()
+    avatar_html = (
+        f'<img class="profile-avatar-img" src="{user_picture}" alt="{username}" />'
+        if user_picture
+        else f'<div class="profile-avatar-fallback">{initial}</div>'
+    )
+    id_line = f"ID #{user_id}" + (f" &nbsp;•&nbsp; {user_email}" if user_email else " &nbsp;•&nbsp; Guest Profile")
+    badge_label = "GOOGLE VERIFIED" if is_google else "LOCAL PROFILE"
+
+    with st.container(border=True):
+        p_info, p_action = st.columns([3.5, 1], vertical_alignment="center")
+        with p_info:
+            st.markdown(
+                f'<div class="profile-row">'
+                f'{avatar_html}'
+                f'<div class="profile-meta">'
+                f'<div class="profile-name-line">'
+                f'<span class="profile-name">{username}</span>'
+                f'<span class="profile-badge">{badge_label}</span>'
+                f'</div>'
+                f'<div class="profile-id">{id_line}</div>'
+                f'<div class="profile-stats">'
+                f'<span>{goal}</span> &nbsp;|&nbsp; '
+                f'<strong>{total_reps}</strong> Reps &nbsp;•&nbsp; '
+                f'<strong>{total_sets}</strong> Sets &nbsp;•&nbsp; '
+                f'<strong>{total_time}s</strong> Active'
+                f'</div>'
+                f'</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+        with p_action:
+            if is_google:
+                if st.button("🚪 Sign Out", key="profile_signout_btn", use_container_width=True):
+                    for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending"):
+                        st.session_state.pop(k, None)
+                    st.query_params["page"] = "home"
+                    try:
+                        st.logout()
+                    except Exception:
+                        st.rerun()
+            else:
+                if st.button("🔄 Switch User", key="profile_signout_btn", use_container_width=True):
+                    for k in ("username", "user_email", "user_picture", "user_id", "auth_provider"):
+                        st.session_state.pop(k, None)
+                    st.query_params["page"] = "home"
+                    st.rerun()
+
+
 def _render_pre_workout_dashboard() -> None:
-    """Render exercise-first Workout Setup with session target and video preview beneath each option."""
+    """Render exercise-first Workout Setup with athlete profile, session target, and exercise cards."""
     st.divider()
+    _render_user_profile()
     st.markdown("### 🏋️ Which exercise would you like to do?")
     st.caption("Set your target volume, preview the pose-tracked form demo, and tap Start.")
 
