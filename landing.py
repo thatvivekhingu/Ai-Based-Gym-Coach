@@ -267,9 +267,6 @@ def show_landing():
                     const h = document.body.scrollHeight;
                     window.frameElement.style.height = h + "px";
                     window.frameElement.setAttribute("height", String(h));
-                    if (window.frameElement.parentElement) {
-                        window.frameElement.parentElement.style.height = h + "px";
-                    }
                 }
             } catch (e) {}
         }
