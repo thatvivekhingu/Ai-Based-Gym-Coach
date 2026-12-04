@@ -1,19 +1,14 @@
 import base64
+import datetime
 import json
 import os
 import time
 import urllib.request
 from pathlib import Path
-import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
-from groq import Groq
-from streamlit_webrtc import WebRtcMode, webrtc_streamer
 
 from landing import show_landing, sync_google_user_to_session
-from services.coaching.llm import LLMCoach
-from services.coaching.tts import TextToSpeech
-from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
 from services.config.workout_config import EXERCISE_OPTIONS
 from services.persistence.exercise_repository import (
     add_exercise,
@@ -23,9 +18,7 @@ from services.persistence.exercise_repository import (
     upsert_user_profile,
 )
 from services.state.session_defaults import initial_session_defaults
-from services.tracking.metrics import sync_metrics_update
-from services.ui.style_loader import inject_local_font, inject_webrtc_styles, load_css
-from services.vision.exercise_video_processor import VideoProcessorClass
+from services.ui.style_loader import inject_local_font, load_css
 
 st.set_page_config(
     page_icon="🏋️‍♀️",
@@ -160,6 +153,11 @@ def _init_voice_pipeline():
         if not api_key:
             st.session_state.voice_pipeline = None
             return
+
+        from groq import Groq
+        from services.coaching.llm import LLMCoach
+        from services.coaching.tts import TextToSpeech
+        from services.coaching.voice_pipeline import VoicePipeline
 
         groq_client = Groq(api_key=api_key, timeout=10.0)
         llm_coach = LLMCoach(groq_client)
@@ -389,6 +387,11 @@ def _render_header(view: str = "workout") -> None:
 
 def _render_workout_studio() -> None:
     """Render the active 2-column camera + live metrics workout studio (stacks on mobile)."""
+    from streamlit_webrtc import WebRtcMode, webrtc_streamer
+    from services.tracking.metrics import sync_metrics_update
+    from services.ui.style_loader import inject_webrtc_styles
+    from services.vision.exercise_video_processor import VideoProcessorClass
+
     exercise = st.session_state.get("exercise_type", "Squats")
     total_reps = st.session_state.get("reps", 0)
     current_set_reps = st.session_state.get("current_set_reps", 0)
@@ -500,7 +503,7 @@ def _render_user_profile() -> None:
     total_sets = sum(int(r["sets"] or 0) for r in rows)
     total_time = sum(int(r["time"] or 0) for r in rows)
 
-    today_str = pd.Timestamp.utcnow().strftime("%Y-%m-%d")
+    today_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     today_reps = sum(
         int(r["reps"] or 0)
         for r in rows
@@ -631,6 +634,8 @@ def _render_pre_workout_dashboard() -> None:
 
 def _render_workout_history() -> None:
     """Render workout summary KPIs and aggregated history table."""
+    import pandas as pd
+
     user_id = st.session_state.get("user_id", 0)
     if not isinstance(user_id, int):
         st.info("Sign in with a valid profile to view your workout history.")
@@ -712,6 +717,7 @@ def main(view: str = "workout"):
     _render_header(view=view)
 
     if st.session_state.get("audio_to_play"):
+        from services.coaching.voice_pipeline import autoplay_audio
         autoplay_audio(st.session_state.audio_to_play)
 
     if st.session_state.get("coach_feedback"):

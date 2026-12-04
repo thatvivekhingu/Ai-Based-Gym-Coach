@@ -12,8 +12,10 @@ from services.persistence.exercise_repository import (
 )
 
 
-def _embed_media_assets(html: str, landing_dir: Path) -> str:
-    """Replace relative ./images/i*.jpg and videos/video.mp4 paths with base64 data URIs for Streamlit iframe."""
+@st.cache_data(show_spinner=False)
+def _embed_media_assets(html: str, landing_dir_str: str) -> str:
+    """Replace relative ./images/ and videos/video.mp4 paths with base64 data URIs (cached)."""
+    landing_dir = Path(landing_dir_str)
     images_dir = landing_dir / "images"
     for idx in range(1, 7):
         img_file = images_dir / f"i{idx}.jpg"
@@ -247,8 +249,8 @@ def show_landing():
     """
     html = html.replace('<link rel="stylesheet" href="style.css" />', inline_style)
 
-    # Embed gallery images and demo video as base64 data URIs so they render inside Streamlit's iframe
-    html = _embed_media_assets(html, LANDING_DIR)
+    # Embed gallery images and demo video as base64 data URIs (cached across reruns)
+    html = _embed_media_assets(html, str(LANDING_DIR))
 
     # Inject Google Auth state for the landing page UI
     g_name = (st.session_state.get("username", "") if google_logged_in else "").replace('"', "&quot;")
