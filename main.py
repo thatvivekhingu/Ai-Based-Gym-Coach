@@ -305,12 +305,35 @@ def _get_github_stars() -> int:
         return 0
 
 
-def _render_header() -> None:
-    """Render compact top bar with branding, Home/Change button, and GitHub Star pill."""
+def _render_header(view: str = "workout") -> None:
+    """Render compact top bar with branding, Home/Change/Back button, GitHub Star pill, and Play Store–style profile circle."""
     workout_started = st.session_state.get("workout_started", False)
     stars = _get_github_stars()
+    username = str(st.session_state.get("username", "A"))
+    user_picture = str(st.session_state.get("user_picture", "") or "")
+    initial = (username[:1] or "A").upper()
 
-    col_title, col_action, col_star = st.columns([2.4, 1.0, 0.7], vertical_alignment="center", gap="small")
+    if user_picture:
+        st.markdown(
+            f"""
+            <style>
+            .st-key-nav_profile_btn button {{
+                background-image: url("{user_picture}") !important;
+                background-size: cover !important;
+                background-position: center !important;
+                color: transparent !important;
+            }}
+            .st-key-nav_profile_btn button p {{
+                opacity: 0 !important;
+            }}
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    col_title, col_action, col_star, col_profile = st.columns(
+        [2.2, 0.9, 0.7, 0.42], vertical_alignment="center", gap="small"
+    )
     with col_title:
         st.markdown(
             '<div class="studio-brand">'
@@ -320,7 +343,11 @@ def _render_header() -> None:
         )
 
     with col_action:
-        if workout_started:
+        if view == "profile":
+            if st.button("← Workouts", key="nav_home_btn"):
+                st.query_params["page"] = "workout"
+                st.rerun()
+        elif workout_started:
             if st.button("🔄 Change", key="nav_change_ex_btn"):
                 _end_workout(st.session_state.get("exercise_type", "Squats"))
         else:
@@ -350,6 +377,14 @@ def _render_header() -> None:
             f"</a>",
             unsafe_allow_html=True,
         )
+
+    with col_profile:
+        if st.button(initial, key="nav_profile_btn", help=f"Athlete Profile ({username})"):
+            if view == "profile":
+                st.query_params["page"] = "workout"
+            else:
+                st.query_params["page"] = "profile"
+            st.rerun()
 
 
 def _render_workout_studio() -> None:
@@ -534,7 +569,8 @@ def _render_user_profile() -> None:
         st.caption(f"Today's Rep Goal: **{today_reps} / {daily_goal} reps** ({int(daily_pct * 100)}%) &nbsp;|&nbsp; Top Exercise: **{fav_ex}**")
         st.progress(daily_pct)
 
-        with st.expander("👤 Profile & Fitness Goals", expanded=False):
+        with st.container(border=False):
+            st.markdown("#### ⚙️ Profile & Fitness Goals")
             goal_options = ["💪 Muscle Building", "🔥 Weight Loss", "🏋️ Strength", "⚡ General Fitness"]
             curr_idx = goal_options.index(goal) if goal in goal_options else 0
             with st.form("profile_edit_form"):
@@ -556,10 +592,20 @@ def _render_user_profile() -> None:
                     st.rerun()
 
 
-def _render_pre_workout_dashboard() -> None:
-    """Render exercise-first Workout Setup with athlete profile, session target, and exercise cards."""
+def _render_profile_page() -> None:
+    """Render the dedicated Athlete Profile page with stats, goal editor, and full history."""
     st.divider()
+    st.markdown("### 👤 Athlete Profile")
     _render_user_profile()
+    st.markdown("")
+    with st.container(border=True):
+        st.markdown("#### 📅 Workout History")
+        _render_workout_history()
+
+
+def _render_pre_workout_dashboard() -> None:
+    """Render exercise-first Workout Setup with session target and video preview beneath each option."""
+    st.divider()
     st.markdown("### 🏋️ Which exercise would you like to do?")
     st.caption("Set your target volume, preview the pose-tracked form demo, and tap Start.")
 
@@ -624,7 +670,7 @@ def _render_workout_history() -> None:
     st.dataframe(agg_df, use_container_width=True, hide_index=True)
 
 
-def main():
+def main(view: str = "workout"):
     load_css(os.path.join(os.getcwd(), "static", "style.css"))
     inject_local_font(os.path.join(os.getcwd(), "static", "AdobeClean.otf"), "AdobeClean")
 
@@ -663,7 +709,7 @@ def main():
             height=0,
         )
 
-    _render_header()
+    _render_header(view=view)
 
     if st.session_state.get("audio_to_play"):
         autoplay_audio(st.session_state.audio_to_play)
@@ -674,7 +720,9 @@ def main():
             unsafe_allow_html=True,
         )
 
-    if workout_started:
+    if view == "profile":
+        _render_profile_page()
+    elif workout_started:
         _render_workout_studio()
         st.divider()
         with st.expander("📅 View Workout History", expanded=False):
@@ -696,5 +744,7 @@ if __name__ == "__main__":
 
     if page == "home":
         show_landing()
+    elif page == "profile":
+        main(view="profile")
     else:
-        main()
+        main(view="workout")

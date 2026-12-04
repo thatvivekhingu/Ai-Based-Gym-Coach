@@ -278,13 +278,38 @@ div[data-testid="stHorizontalBlock"]:has(.studio-brand) > div[data-testid="stCol
   max-width: none !important;
 }
 
-/* iPhone / iOS Frosted-Glass Pill Buttons (Home, Change & GitHub Stars) */
+/* iPhone / iOS Frosted-Glass Pill Buttons (Home, Change, GitHub Stars & Play Store Profile Circle) */
 .st-key-nav_home_btn,
-.st-key-nav_change_ex_btn {
+.st-key-nav_change_ex_btn,
+.st-key-nav_profile_btn {
   display: flex !important;
   justify-content: flex-end !important;
   position: relative;
   z-index: 50;
+}
+
+.st-key-nav_profile_btn button {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.16)) !important;
+  border: 1.5px solid rgba(245, 158, 11, 0.72) !important;
+  color: #f8fafc !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32) !important;
+  transition: transform 0.15s ease, border-color 0.2s ease !important;
+}
+
+.st-key-nav_profile_btn button:hover {
+  border-color: #f59e0b !important;
+  transform: scale(1.06) !important;
 }
 
 .gh-star-pill {
