@@ -82,7 +82,7 @@ EXERCISE_GUIDE = {
     "Jumping Jacks": {
         "focus": "Full-Body Cardio & Conditioning",
         "camera": "Front view showing full body from overhead hands to feet.",
-        "video": "",
+        "video": "static/videos/jumping-jacks-guide.mp4",
         "tips": [
             "Raise both arms above 145° overhead at the top",
             "Jump feet wider than hip-width in sync with arms",
@@ -92,7 +92,7 @@ EXERCISE_GUIDE = {
     "Pull-ups / Chin-ups": {
         "focus": "Lats, Upper Back & Biceps",
         "camera": "Front or 45° angle showing bar grip, torso, and legs.",
-        "video": "",
+        "video": "static/videos/pullups-guide.mp4",
         "tips": [
             "Start each rep from a full dead hang (>160° elbow)",
             "Pull smoothly until your chin clears the bar (<60°)",
@@ -102,7 +102,7 @@ EXERCISE_GUIDE = {
     "Tricep Dips": {
         "focus": "Triceps, Chest & Anterior Delts",
         "camera": "Side view showing shoulder, elbow, wrist, and torso.",
-        "video": "",
+        "video": "static/videos/tricep-dips-guide.mp4",
         "tips": [
             "Lower until elbows reach ~90° without shrugging shoulders",
             "Keep your torso upright with minimal forward lean",
@@ -112,7 +112,7 @@ EXERCISE_GUIDE = {
     "Plank Hold": {
         "focus": "Core Stability, Abs & Lower Back",
         "camera": "Side view showing your full body line from shoulders to ankles.",
-        "video": "",
+        "video": "static/videos/plank-hold-guide.mp4",
         "tips": [
             "Maintain a straight line (>160°) from shoulders to ankles",
             "Brace your core so hips stay level (no sagging or piking)",
