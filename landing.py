@@ -5,8 +5,10 @@ import streamlit.components.v1 as components
 
 from services.persistence.exercise_repository import (
     get_or_create_user,
+    get_user_profile,
     init_db,
     migrate_legacy_user_id,
+    upsert_user_profile,
 )
 
 
@@ -71,6 +73,8 @@ def sync_google_user_to_session() -> bool:
         st.session_state["user_picture"] = str(getattr(user_obj, "picture", "") or "")
         st.session_state["user_id"] = int(db_user["id"])
         st.session_state["auth_provider"] = "google"
+        saved_profile = get_user_profile(int(db_user["id"]))
+        st.session_state.setdefault("workout_goal", saved_profile["fitness_goal"])
         return True
     except Exception:
         return False
@@ -207,6 +211,15 @@ def show_landing():
             st.session_state["user_id"] = int(user["id"])
             st.session_state["auth_provider"] = "guest"
             st.session_state["workout_goal"] = goal
+            prof = get_user_profile(int(user["id"]))
+            upsert_user_profile(
+                int(user["id"]),
+                goal,
+                prof["age"],
+                prof["weight_kg"],
+                prof["height_cm"],
+                prof["daily_rep_goal"],
+            )
             st.session_state["workout_started"] = False
             st.query_params["page"] = "workout"
             st.rerun()

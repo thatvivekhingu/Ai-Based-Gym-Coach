@@ -15,7 +15,13 @@ from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
 from services.config.workout_config import EXERCISE_OPTIONS
-from services.persistence.exercise_repository import add_exercise, get_users_exercises, init_db
+from services.persistence.exercise_repository import (
+    add_exercise,
+    get_user_profile,
+    get_users_exercises,
+    init_db,
+    upsert_user_profile,
+)
 from services.state.session_defaults import initial_session_defaults
 from services.tracking.metrics import sync_metrics_update
 from services.ui.style_loader import inject_local_font, inject_webrtc_styles, load_css
@@ -438,18 +444,46 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) 
 
 
 def _render_user_profile() -> None:
-    """Render compact signed-in athlete profile card with ID, email, all-time stats, and Sign Out."""
+    """Render full Athlete Profile section for both Normal and Google-authenticated users."""
     username = str(st.session_state.get("username", "Athlete"))
     user_id = st.session_state.get("user_id", 0)
     user_email = str(st.session_state.get("user_email", "") or "")
     user_picture = str(st.session_state.get("user_picture", "") or "")
-    goal = str(st.session_state.get("workout_goal", "⚡ General Fitness"))
     is_google = st.session_state.get("auth_provider") == "google"
+
+    profile = get_user_profile(user_id) if isinstance(user_id, int) else {
+        "fitness_goal": "💪 Muscle Building",
+        "age": 22,
+        "weight_kg": 70.0,
+        "height_cm": 172.0,
+        "daily_rep_goal": 50,
+    }
+    goal = str(st.session_state.get("workout_goal") or profile["fitness_goal"])
 
     rows = get_users_exercises(user_id) if isinstance(user_id, int) else []
     total_reps = sum(int(r["reps"] or 0) for r in rows)
     total_sets = sum(int(r["sets"] or 0) for r in rows)
     total_time = sum(int(r["time"] or 0) for r in rows)
+
+    today_str = pd.Timestamp.utcnow().strftime("%Y-%m-%d")
+    today_reps = sum(
+        int(r["reps"] or 0)
+        for r in rows
+        if str(r["created_at"] or "").startswith(today_str)
+    )
+    daily_goal = max(1, int(profile.get("daily_rep_goal", 50)))
+    daily_pct = min(1.0, today_reps / daily_goal)
+
+    height_m = max(0.5, float(profile.get("height_cm", 172.0)) / 100.0)
+    bmi = round(float(profile.get("weight_kg", 70.0)) / (height_m ** 2), 1)
+
+    fav_ex = "—"
+    if rows:
+        counts: dict[str, int] = {}
+        for r in rows:
+            ex_n = str(r["exercise_name"])
+            counts[ex_n] = counts.get(ex_n, 0) + int(r["reps"] or 0)
+        fav_ex = max(counts, key=counts.get)
 
     initial = (username[:1] or "A").upper()
     avatar_html = (
@@ -457,8 +491,8 @@ def _render_user_profile() -> None:
         if user_picture
         else f'<div class="profile-avatar-fallback">{initial}</div>'
     )
-    id_line = f"ID #{user_id}" + (f" &nbsp;•&nbsp; {user_email}" if user_email else " &nbsp;•&nbsp; Guest Profile")
-    badge_label = "GOOGLE VERIFIED" if is_google else "LOCAL PROFILE"
+    id_line = f"ID #{user_id}" + (f" &nbsp;•&nbsp; {user_email}" if user_email else f" &nbsp;•&nbsp; @{username.lower().replace(' ', '_')}")
+    badge_label = "GOOGLE VERIFIED" if is_google else "NORMAL LOGIN"
 
     with st.container(border=True):
         p_info, p_action = st.columns([3.5, 1], vertical_alignment="center")
@@ -476,27 +510,49 @@ def _render_user_profile() -> None:
                 f'<span>{goal}</span> &nbsp;|&nbsp; '
                 f'<strong>{total_reps}</strong> Reps &nbsp;•&nbsp; '
                 f'<strong>{total_sets}</strong> Sets &nbsp;•&nbsp; '
-                f'<strong>{total_time}s</strong> Active'
+                f'<strong>{total_time}s</strong> Active &nbsp;•&nbsp; '
+                f'BMI <strong>{bmi}</strong>'
                 f'</div>'
                 f'</div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
         with p_action:
-            if is_google:
-                if st.button("🚪 Sign Out", key="profile_signout_btn", use_container_width=True):
-                    for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending"):
-                        st.session_state.pop(k, None)
-                    st.query_params["page"] = "home"
+            btn_label = "🚪 Sign Out" if is_google else "🔄 Switch Account"
+            if st.button(btn_label, key="profile_signout_btn", use_container_width=True):
+                for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending", "stay_on_home"):
+                    st.session_state.pop(k, None)
+                st.query_params["page"] = "home"
+                if is_google:
                     try:
                         st.logout()
                     except Exception:
                         st.rerun()
-            else:
-                if st.button("🔄 Switch User", key="profile_signout_btn", use_container_width=True):
-                    for k in ("username", "user_email", "user_picture", "user_id", "auth_provider"):
-                        st.session_state.pop(k, None)
-                    st.query_params["page"] = "home"
+                else:
+                    st.rerun()
+
+        st.caption(f"Today's Rep Goal: **{today_reps} / {daily_goal} reps** ({int(daily_pct * 100)}%) &nbsp;|&nbsp; Top Exercise: **{fav_ex}**")
+        st.progress(daily_pct)
+
+        with st.expander("👤 Profile & Fitness Goals", expanded=False):
+            goal_options = ["💪 Muscle Building", "🔥 Weight Loss", "🏋️ Strength", "⚡ General Fitness"]
+            curr_idx = goal_options.index(goal) if goal in goal_options else 0
+            with st.form("profile_edit_form"):
+                c1, c2 = st.columns(2)
+                with c1:
+                    new_goal = st.selectbox("Fitness Goal", goal_options, index=curr_idx)
+                    new_age = st.number_input("Age", min_value=10, max_value=100, value=int(profile["age"]), step=1)
+                    new_daily = st.number_input("Daily Rep Goal", min_value=10, max_value=1000, value=int(profile["daily_rep_goal"]), step=10)
+                with c2:
+                    new_weight = st.number_input("Weight (kg)", min_value=25.0, max_value=250.0, value=float(profile["weight_kg"]), step=0.5)
+                    new_height = st.number_input("Height (cm)", min_value=100.0, max_value=240.0, value=float(profile["height_cm"]), step=1.0)
+                    st.metric("Calculated BMI", f"{round(new_weight / ((max(0.5, new_height / 100.0)) ** 2), 1)}")
+
+                if st.form_submit_button("💾 Save Profile", type="primary", use_container_width=True):
+                    if isinstance(user_id, int):
+                        upsert_user_profile(user_id, new_goal, new_age, new_weight, new_height, new_daily)
+                    st.session_state["workout_goal"] = new_goal
+                    st.success("Profile saved!")
                     st.rerun()
 
 

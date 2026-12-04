@@ -38,6 +38,19 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS user_profiles (
+                user_id        INTEGER PRIMARY KEY REFERENCES users(id),
+                fitness_goal   TEXT    NOT NULL DEFAULT '💪 Muscle Building',
+                age            INTEGER NOT NULL DEFAULT 22,
+                weight_kg      REAL    NOT NULL DEFAULT 70.0,
+                height_cm      REAL    NOT NULL DEFAULT 172.0,
+                daily_rep_goal INTEGER NOT NULL DEFAULT 50,
+                updated_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
 
 
 def get_user(username: str) -> sqlite3.Row:
@@ -108,4 +121,49 @@ def migrate_legacy_user_id(legacy_user_id: str, new_user_id: int) -> None:
         conn.execute(
             "UPDATE exercises SET user_id = ? WHERE user_id = ?",
             (int(new_user_id), legacy_user_id),
+        )
+
+
+def get_user_profile(user_id: int) -> dict:
+    """Fetch saved athlete profile settings or return sensible defaults."""
+    conn = _get_connection()
+    row = conn.execute(
+        "SELECT fitness_goal, age, weight_kg, height_cm, daily_rep_goal FROM user_profiles WHERE user_id = ?",
+        (int(user_id),),
+    ).fetchone()
+    if row:
+        return dict(row)
+    return {
+        "fitness_goal": "💪 Muscle Building",
+        "age": 22,
+        "weight_kg": 70.0,
+        "height_cm": 172.0,
+        "daily_rep_goal": 50,
+    }
+
+
+def upsert_user_profile(
+    user_id: int,
+    fitness_goal: str,
+    age: int,
+    weight_kg: float,
+    height_cm: float,
+    daily_rep_goal: int,
+) -> None:
+    """Insert or update athlete profile settings in SQLite."""
+    conn = _get_connection()
+    with conn:
+        conn.execute(
+            """
+            INSERT INTO user_profiles (user_id, fitness_goal, age, weight_kg, height_cm, daily_rep_goal, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(user_id) DO UPDATE SET
+                fitness_goal   = excluded.fitness_goal,
+                age            = excluded.age,
+                weight_kg      = excluded.weight_kg,
+                height_cm      = excluded.height_cm,
+                daily_rep_goal = excluded.daily_rep_goal,
+                updated_at     = CURRENT_TIMESTAMP
+            """,
+            (int(user_id), fitness_goal, int(age), float(weight_kg), float(height_cm), int(daily_rep_goal)),
         )
