@@ -457,13 +457,13 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) 
         st.markdown(f"#### 🎯 {ex_name}")
 
         vid_rel = guide.get("video", "")
-        v_b64 = _load_video_b64(vid_rel) if vid_rel else ""
-        if v_b64:
+        if vid_rel and Path(vid_rel).exists():
+            static_url = f"app/{vid_rel}"
             st.markdown(
                 f'<div class="guide-video-wrap">'
                 f'<div class="pose-hud-badge"><span class="pose-hud-dot"></span><span>POSE TRACKING</span></div>'
-                f'<video autoplay muted loop playsinline>'
-                f'<source src="data:video/mp4;base64,{v_b64}" type="video/mp4" />'
+                f'<video autoplay muted loop playsinline preload="metadata">'
+                f'<source src="{static_url}" type="video/mp4" />'
                 f"</video>"
                 f"</div>",
                 unsafe_allow_html=True,

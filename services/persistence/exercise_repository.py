@@ -12,7 +12,13 @@ def _get_connection() -> sqlite3.Connection:
     return conn
 
 
+_DB_INITIALIZED = False
+
+
 def init_db() -> None:
+    global _DB_INITIALIZED
+    if _DB_INITIALIZED:
+        return
     conn = _get_connection()
 
     with conn:
@@ -51,6 +57,7 @@ def init_db() -> None:
             )
             """
         )
+    _DB_INITIALIZED = True
 
 
 def get_user(username: str) -> sqlite3.Row:
