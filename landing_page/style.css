@@ -1518,80 +1518,158 @@ img {
     font-weight: 600;
 }
 
-/* ── 10 SUPPORTED EXERCISES (5 + 5 PARALLEL) ── */
+/* ── 10 SUPPORTED EXERCISES (macOS WINDOW • 5 + 5 PARALLEL) ── */
 .exercises-showcase {
-    max-width: 820px;
-    margin: 44px auto 0;
+    max-width: 920px;
+    margin: 72px auto 0;
     text-align: center;
+}
+
+.exercises-showcase .section-header {
+    margin-bottom: 32px;
+}
+
+.exercises-showcase .section-title em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--cyan), var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.mac-window {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(18, 18, 20, 0.82);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+
+.mac-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mac-dots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mac-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.mac-dot.red { background: #ff5f56; box-shadow: 0 0 6px rgba(255, 95, 86, 0.45); }
+.mac-dot.yellow { background: #ffbd2e; box-shadow: 0 0 6px rgba(255, 189, 46, 0.45); }
+.mac-dot.green { background: #27c93f; box-shadow: 0 0 6px rgba(39, 201, 63, 0.45); }
+
+.mac-title {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-body), sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: #9ca3af;
+    letter-spacing: 0.02em;
+}
+
+.mac-pill {
+    font-family: var(--font-body);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #27c93f;
+    background: rgba(39, 201, 63, 0.12);
+    border: 1px solid rgba(39, 201, 63, 0.3);
+    border-radius: 999px;
+    padding: 3px 9px;
 }
 
 .exercises-columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 20px;
-    margin-top: 18px;
+    gap: 14px 18px;
+    padding: 20px;
     text-align: left;
 }
 
 .exercises-col {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
 }
 
 .ex-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 11px 14px;
-    border-radius: var(--radius);
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.025);
+    background: rgba(255, 255, 255, 0.03);
     transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
 }
 
 .ex-item:hover {
-    border-color: rgba(245, 166, 35, 0.45);
-    background: rgba(245, 166, 35, 0.05);
+    border-color: rgba(245, 166, 35, 0.5);
+    background: rgba(245, 166, 35, 0.07);
     transform: translateY(-2px);
 }
 
 .ex-num {
-    font-family: var(--font-body);
-    font-size: 11px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-body), sans-serif;
+    font-size: 13px;
     font-weight: 800;
     color: #f5a623;
-    background: rgba(245, 166, 35, 0.12);
-    border: 1px solid rgba(245, 166, 35, 0.35);
-    border-radius: 6px;
-    padding: 4px 7px;
+    background: rgba(245, 166, 35, 0.14);
+    border: 1px solid rgba(245, 166, 35, 0.38);
+    border-radius: 8px;
+    padding: 6px 10px;
     flex-shrink: 0;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
 }
 
 .ex-info {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
 }
 
 .ex-info strong {
-    font-family: var(--font-body);
-    font-size: 13px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-body), sans-serif;
+    font-size: 16px;
     font-weight: 700;
-    color: #f3f4f6;
+    color: #f9fafb;
+    letter-spacing: -0.01em;
 }
 
 .ex-info span {
-    font-family: var(--font-body);
-    font-size: 11px;
-    color: #888;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-body), sans-serif;
+    font-size: 13px;
+    color: #9ca3af;
 }
 
 @media (max-width: 640px) {
     .exercises-columns {
         grid-template-columns: 1fr;
         gap: 10px;
+        padding: 14px;
+    }
+
+    .mac-title {
+        font-size: 11px;
+    }
+
+    .ex-info strong {
+        font-size: 15px;
     }
 }
