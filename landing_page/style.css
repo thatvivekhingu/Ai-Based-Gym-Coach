@@ -991,47 +991,58 @@ img {
 .social-grid {
     display: flex;
     justify-content: center;
-    gap: 16px;
-    flex-wrap: wrap;
+    gap: 24px;
+    flex-wrap: nowrap;
 }
 
 .social-btn {
     display: flex;
+    flex-direction: column;
     align-items: center;
     gap: 10px;
-    padding: 14px 24px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: rgba(255, 255, 255, 0.02);
-    color: #888;
+    padding: 6px;
+    border: none;
+    background: transparent;
+    color: #d1d5db;
     font-family: var(--font-body);
     font-size: 11px;
+    font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s, box-shadow 0.2s;
+    text-decoration: none;
+    transition: color 0.2s ease, transform 0.2s ease;
 }
 
 .social-btn:hover {
-    color: var(--amber);
-    border-color: rgba(245, 166, 35, 0.4);
-    background: rgba(245, 166, 35, 0.06);
-    transform: translateY(-3px);
-    box-shadow: 0 8px 30px var(--amber-glow);
+    color: #ffffff;
+    transform: translateY(-4px);
 }
 
-.social-icon {
+.social-circle {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
-    opacity: 0.7;
-    transition: opacity 0.2s;
+    justify-content: center;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.social-btn:hover .social-icon {
-    opacity: 1;
+.social-btn:hover .social-circle {
+    transform: scale(1.07);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
 }
+
+.sc-linkedin { background: #0A66C2; }
+.sc-github { background: #181717; border: 1px solid rgba(255, 255, 255, 0.16); }
+.sc-portfolio { background: linear-gradient(135deg, #00d2ff 0%, #0077ff 100%); }
+.sc-gmail { background: #ffffff; }
+.sc-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%); }
+.sc-youtube { background: #FF0000; }
 
 .social-label {
-    opacity: 0.8;
+    opacity: 0.9;
 }
 
 /* FOOTER */
@@ -1235,13 +1246,13 @@ img {
 
     .social-grid {
         display: grid !important;
-        grid-template-columns: 1fr 1fr !important;
-        gap: 12px !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 18px 12px !important;
     }
 
-    .social-btn {
-        justify-content: center;
-        width: 100%;
+    .social-circle {
+        width: 54px;
+        height: 54px;
     }
 }
 
@@ -1527,14 +1538,17 @@ img {
 
 .exercises-and-reel {
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
-    gap: 22px;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1.5fr) 300px;
+    gap: 24px;
+    align-items: center;
 }
 
 .reel-window {
     display: flex;
     flex-direction: column;
+    width: 300px;
+    max-width: 100%;
+    justify-self: center;
 }
 
 .reel-ext-link {
@@ -1552,9 +1566,8 @@ img {
 
 .reel-embed-wrap {
     position: relative;
-    flex: 1;
-    min-height: 440px;
-    max-height: 480px;
+    width: 100%;
+    aspect-ratio: 9 / 16;
     background: #0b0b0c;
     display: flex;
     align-items: center;
@@ -1575,7 +1588,6 @@ img {
 .reel-embed-wrap video {
     width: 100%;
     height: 100%;
-    max-height: 480px;
     object-fit: cover;
     display: block;
 }
