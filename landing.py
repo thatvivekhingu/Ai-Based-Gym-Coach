@@ -332,6 +332,16 @@ def show_landing():
             });
         }
 
+        const guestBtn = document.getElementById("guest-login-btn");
+        if (guestBtn) {
+            guestBtn.addEventListener("click", function (e) {
+                e.preventDefault();
+                const userInput = document.getElementById("hero-username");
+                if (userInput) userInput.value = "Guest";
+                submitLandingAuth();
+            });
+        }
+
         const googleBtn = document.getElementById("google-login-btn");
         if (googleBtn) {
             googleBtn.addEventListener("click", function (e) {
