@@ -1561,6 +1561,16 @@ img {
     overflow: hidden;
 }
 
+.reel-click-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    text-decoration: none;
+}
+
 .reel-embed-wrap video {
     width: 100%;
     height: 100%;

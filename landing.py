@@ -42,6 +42,14 @@ def _embed_media_assets(html: str, landing_dir_str: str) -> str:
             'src="videos/video.mp4"',
             f'src="data:video/mp4;base64,{v_b64}"',
         )
+
+    reel_file = landing_dir.parent / "static" / "videos" / "reel.mp4"
+    if reel_file.exists():
+        r_b64 = base64.b64encode(reel_file.read_bytes()).decode("utf-8")
+        html = html.replace(
+            'src="/app/static/videos/reel.mp4"',
+            f'src="data:video/mp4;base64,{r_b64}"',
+        )
     return html
 
 
