@@ -289,22 +289,14 @@ def show_landing():
             el.blur();
         }
 
-        function submitLandingAuth() {
+        function submitLandingAuth(forcedUsername) {
             const userInput = document.getElementById("hero-username");
             const goalSelect = document.getElementById("hero-goal");
             const errBox = document.getElementById("hero-auth-error");
 
-            const username = userInput ? userInput.value.trim() : "";
+            const username = (forcedUsername || (userInput ? userInput.value : "") || "Guest").trim();
             const goal = goalSelect ? goalSelect.value : "💪 Muscle Building";
 
-            if (!username) {
-                if (errBox) errBox.style.display = "block";
-                if (userInput) {
-                    userInput.style.borderColor = "#ff6b6b";
-                    userInput.focus();
-                }
-                return;
-            }
             if (errBox) errBox.style.display = "none";
 
             try {
@@ -344,9 +336,21 @@ def show_landing():
         if (guestBtn) {
             guestBtn.addEventListener("click", function (e) {
                 e.preventDefault();
-                const userInput = document.getElementById("hero-username");
-                if (userInput) userInput.value = "Guest";
-                submitLandingAuth();
+                submitLandingAuth("Guest");
+            });
+        }
+
+        const reelVideo = document.getElementById("reel-video");
+        const reelMuteBtn = document.getElementById("reel-mute-btn");
+        if (reelVideo && reelMuteBtn) {
+            reelMuteBtn.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                reelVideo.muted = !reelVideo.muted;
+                reelMuteBtn.textContent = reelVideo.muted ? "🔇" : "🔊";
+                if (!reelVideo.muted && reelVideo.paused) {
+                    reelVideo.play().catch(function () {});
+                }
             });
         }
 

@@ -54,26 +54,7 @@
             Real-time AI vision &amp; voice coaching built for every rep.
         </p>
 
-        <div class="hero-auth-box">
-            <input type="text" id="hero-username" placeholder="Enter your username..." autocomplete="off" />
-            <select id="hero-goal" aria-label="Fitness Goal">
-                <option value="💪 Muscle Building">💪 Muscle Building</option>
-                <option value="🔥 Weight Loss">🔥 Weight Loss</option>
-                <option value="🏋️ Strength">🏋️ Strength</option>
-                <option value="⚡ General Fitness">⚡ General Fitness</option>
-            </select>
-        </div>
-        <div id="hero-auth-error" class="hero-auth-error" style="display:none;">Please enter your username to start your workout.</div>
-
         <div class="hero-cta-row">
-            <a href="?page=workout" target="_top"
-                class="btn-primary" id="cta-button">
-                <span>Start Workout</span>
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                    <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-                        stroke-linejoin="round" />
-                </svg>
-            </a>
             <button type="button" class="btn-google" id="google-login-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                     <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
@@ -88,6 +69,7 @@
             </button>
             <a href="#demo-video" class="btn-ghost" id="watch-demo-btn">WATCH DEMO ↓</a>
         </div>
+        <div id="hero-auth-error" class="hero-auth-error" style="display:none;"></div>
         <div class="google-signed-bar" id="google-signed-bar" style="display:none;">
             <span class="google-signed-dot"></span>
             <span>Signed in as <strong id="google-signed-name"></strong></span>
@@ -200,6 +182,7 @@
                         <a class="reel-click-link" href="https://www.instagram.com/techie_vivek.ai/" target="_blank" rel="noopener" title="Open @techie_vivek.ai on Instagram">
                             <video id="reel-video" src="/app/static/videos/reel.mp4" autoplay muted loop playsinline preload="auto"></video>
                         </a>
+                        <button type="button" class="reel-mute-btn" id="reel-mute-btn" aria-label="Toggle Reel Volume" title="Volume On/Off">🔇</button>
                     </div>
                 </div>
             </div>
