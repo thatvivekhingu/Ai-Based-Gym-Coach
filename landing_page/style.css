@@ -41,7 +41,7 @@ body {
     font-family: var(--font-body);
     font-size: 16px;
     line-height: 1.6;
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 a {
@@ -118,7 +118,7 @@ img {
 .hero {
     position: relative;
     z-index: 1;
-    min-height: 100vh;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;

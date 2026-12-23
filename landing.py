@@ -430,7 +430,7 @@ def show_landing():
             });
         }
 
-        // Smooth scroll the actual scrollable Streamlit ancestor for #anchor links and mouse-wheel ticks
+        // Smooth scroll the actual scrollable Streamlit ancestor for #anchor links (e.g. WATCH DEMO)
         function getParentScrollTarget() {
             try {
                 const frameEl = window.frameElement;
@@ -449,77 +449,6 @@ def show_landing():
                 return null;
             }
         }
-
-        (function initSmoothWheel() {
-            if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-            let rafId = null;
-            let targetY = 0;
-            let currentY = 0;
-            let activeTarget = null;
-
-            function getScrollPos(t) {
-                return t.isWindow ? (t.el.scrollY || t.el.pageYOffset || 0) : t.el.scrollTop;
-            }
-
-            function getMaxScroll(t) {
-                if (t.isWindow) {
-                    const docEl = t.el.document.documentElement;
-                    return Math.max(0, docEl.scrollHeight - t.el.innerHeight);
-                }
-                return Math.max(0, t.el.scrollHeight - t.el.clientHeight);
-            }
-
-            function setScrollPos(t, y) {
-                if (t.isWindow) {
-                    t.el.scrollTo(0, y);
-                } else {
-                    t.el.scrollTop = y;
-                }
-            }
-
-            function step() {
-                if (!activeTarget || (activeTarget.frameEl && !activeTarget.frameEl.isConnected)) {
-                    rafId = null;
-                    return;
-                }
-                const diff = targetY - currentY;
-                if (Math.abs(diff) < 0.6) {
-                    setScrollPos(activeTarget, targetY);
-                    rafId = null;
-                    return;
-                }
-                currentY += diff * 0.16;
-                setScrollPos(activeTarget, currentY);
-                rafId = window.requestAnimationFrame(step);
-            }
-
-            function onWheel(e) {
-                if (e.ctrlKey || e.metaKey) return;
-                const t = getParentScrollTarget();
-                if (!t || (t.frameEl && !t.frameEl.isConnected)) return;
-                let dy = e.deltaY;
-                if (e.deltaMode === 1) dy *= 36;
-                else if (e.deltaMode === 2) dy *= 400;
-                if (Math.abs(dy) < 1) return;
-
-                // Pass tiny 1:1 trackpad micro-deltas natively unless already animating
-                if (e.deltaMode === 0 && Math.abs(dy) < 10 && !rafId) return;
-
-                e.preventDefault();
-                activeTarget = t;
-                const maxY = getMaxScroll(t);
-                if (!rafId) {
-                    currentY = getScrollPos(t);
-                    targetY = currentY;
-                }
-                targetY = Math.max(0, Math.min(maxY, targetY + dy));
-                if (!rafId) {
-                    rafId = window.requestAnimationFrame(step);
-                }
-            }
-
-            window.addEventListener("wheel", onWheel, { passive: false });
-        })();
 
         document.querySelectorAll('a[href^="#"]').forEach(function (link) {
             link.addEventListener("click", function (e) {
