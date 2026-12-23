@@ -66,88 +66,8 @@ def sync_metrics_update(context):
 
         add_exercise(user_id, exercise, newly_completed * reps_per_set, newly_completed, time_taken)
 
-        if st.session_state.get("voice_pipeline"):
-            result = st.session_state.voice_pipeline.process_event(
-                event="set_completed",
-                exercise=exercise,
-                metrics=latest_metrics,
-            )
-
-            if result:
-                st.session_state.audio_to_play, st.session_state.coach_feedback = result
-
         st.session_state.set_cycle_started_at = now_ts
         st.session_state.last_saved_sets_completed = sets_completed
 
     if workout_completed and not st.session_state.get("last_notified_workout_complete", False):
         st.session_state.last_notified_workout_complete = True
-
-        if st.session_state.get("voice_pipeline"):
-            result = st.session_state.voice_pipeline.process_event(
-                event="workout_completed",
-                exercise=exercise,
-                metrics=latest_metrics,
-            )
-
-            if result:
-                st.session_state.audio_to_play, st.session_state.coach_feedback = result
-                
-    now_ts = time.time()
-    if st.session_state.get("_activity_exercise") != exercise:
-        st.session_state._activity_exercise = exercise
-        st.session_state._last_activity_reps = reps
-        st.session_state._last_activity_at = now_ts
-    elif reps != st.session_state.get("_last_activity_reps", 0):
-        st.session_state._last_activity_reps = reps
-        st.session_state._last_activity_at = now_ts
-
-    pose_detected = latest_metrics.get("pose_detected", True)
-    pipeline = st.session_state.get("voice_pipeline")
-
-    if not pose_detected:
-        telemetry = "pose_detected=False (no landmarks visible)"
-        st.session_state.active_form_issue = telemetry
-        if pipeline:
-            result = pipeline.process_event(
-                event="no_pose_detected",
-                exercise=exercise,
-                metrics={**latest_metrics, "issue": telemetry},
-            )
-            if result:
-                st.session_state.audio_to_play, feedback_text = result
-                st.session_state.coach_feedback = feedback_text
-                st.session_state.active_form_issue = f"{feedback_text} ({telemetry})"
-        return
-
-    if pipeline:
-        form_issue = pipeline._find_form_issue(exercise, latest_metrics)
-        st.session_state.active_form_issue = form_issue
-
-        if form_issue:
-            result = pipeline.process_event(
-                event="ongoing_form_check",
-                exercise=exercise,
-                metrics=latest_metrics,
-            )
-            if result:
-                st.session_state.audio_to_play, feedback_text = result
-                st.session_state.coach_feedback = feedback_text
-                st.session_state.active_form_issue = f"{feedback_text} ({form_issue})"
-                st.session_state._last_activity_at = now_ts
-        elif now_ts - st.session_state.get("_last_activity_at", now_ts) >= 10:
-            idle_sec = int(now_ts - st.session_state.get("_last_activity_at", now_ts))
-            live_angles = ", ".join(
-                f"{k}={latest_metrics.get(k)}" for k in fields.keys()
-            )
-            idle_telemetry = f"idle_seconds={idle_sec}s, reps={reps}, {live_angles}"
-            st.session_state.active_form_issue = idle_telemetry
-            result = pipeline.process_event(
-                event="no_exercise_performed",
-                exercise=exercise,
-                metrics={**latest_metrics, "issue": idle_telemetry},
-            )
-            if result:
-                st.session_state.audio_to_play, feedback_text = result
-                st.session_state.coach_feedback = feedback_text
-                st.session_state.active_form_issue = f"{feedback_text} ({idle_telemetry})"
-                st.session_state._last_activity_at = now_ts

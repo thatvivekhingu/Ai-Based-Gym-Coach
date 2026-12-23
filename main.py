@@ -182,15 +182,9 @@ def _start_workout(exercise: str, sets: int, reps: int) -> None:
     st.session_state.last_notified_sets_completed = 0
     st.session_state.last_notified_workout_complete = False
     st.session_state.scroll_to_top_once = True
-
-    if st.session_state.get("voice_pipeline"):
-        result = st.session_state.voice_pipeline.process_event(
-            event="workout_started",
-            exercise=exercise,
-            metrics={},
-        )
-        if result:
-            st.session_state.audio_to_play, st.session_state.coach_feedback = result
+    st.session_state.audio_to_play = None
+    st.session_state.coach_feedback = ""
+    st.session_state.active_form_issue = None
 
     st.rerun()
 
@@ -212,15 +206,9 @@ def _end_workout(exercise: str) -> None:
 
     st.session_state.workout_started = False
     st.session_state.scroll_to_top_once = True
-
-    if st.session_state.get("voice_pipeline"):
-        result = st.session_state.voice_pipeline.process_event(
-            event="workout_completed",
-            exercise=exercise,
-            metrics={},
-        )
-        if result:
-            st.session_state.audio_to_play, st.session_state.coach_feedback = result
+    st.session_state.audio_to_play = None
+    st.session_state.coach_feedback = ""
+    st.session_state.active_form_issue = None
 
     st.rerun()
 
@@ -728,20 +716,6 @@ def main(view: str = "workout"):
         )
 
     _render_header(view=view)
-
-    if st.session_state.get("audio_to_play"):
-        from services.coaching.voice_pipeline import autoplay_audio
-        autoplay_audio(st.session_state.audio_to_play)
-        st.session_state.audio_to_play = None
-
-    if st.session_state.get("active_form_issue"):
-        st.warning(f"⚠️ **Form / Situation Alert:** {st.session_state.active_form_issue}")
-
-    if st.session_state.get("coach_feedback"):
-        st.markdown(
-            f'<div class="coach-banner">🤖 <strong>AI Coach:</strong> {st.session_state.coach_feedback}</div>',
-            unsafe_allow_html=True,
-        )
 
     if view == "profile":
         _render_profile_page()
