@@ -1530,16 +1530,13 @@ img {
 
 /* ── 10 SUPPORTED EXERCISES (macOS WINDOW) + PARALLEL REEL ── */
 .exercises-showcase {
-    max-width: 1180px;
+    max-width: 920px;
     margin: 72px auto 0;
     text-align: center;
 }
 
 .exercises-and-reel {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) 300px;
-    gap: 24px;
-    align-items: center;
+    display: block;
 }
 
 .reel-window {

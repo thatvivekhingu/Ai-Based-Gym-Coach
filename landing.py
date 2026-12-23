@@ -36,19 +36,12 @@ def _embed_media_assets(html: str, landing_dir_str: str, asset_sig: tuple = ()) 
             )
 
     video_file = landing_dir / "videos" / "video.mp4"
-    if (landing_dir.parent / "static" / "videos" / "landing-demo.mp4").exists():
-        html = html.replace(
-            'src="videos/video.mp4"',
-            'src="/app/static/videos/landing-demo.mp4" preload="metadata"',
-        )
-    elif video_file.exists():
+    if video_file.exists():
         v_b64 = base64.b64encode(video_file.read_bytes()).decode("utf-8")
         html = html.replace(
             'src="videos/video.mp4"',
             f'src="data:video/mp4;base64,{v_b64}"',
         )
-
-    # reel.mp4 is served via Streamlit static serving (/app/static/videos/reel.mp4) for fast range streaming
     return html
 
 
@@ -303,11 +296,7 @@ def show_landing():
 
     # Embed gallery images and demo video as base64 data URIs (cached across reruns, busted on asset change)
     video_path = LANDING_DIR / "videos" / "video.mp4"
-    reel_path = LANDING_DIR.parent / "static" / "videos" / "reel.mp4"
-    asset_sig = tuple(
-        (p.stat().st_mtime_ns, p.stat().st_size) if p.exists() else (0, 0)
-        for p in (video_path, reel_path)
-    )
+    asset_sig = (video_path.stat().st_mtime_ns, video_path.stat().st_size) if video_path.exists() else (0, 0)
     html = _embed_media_assets(html, str(LANDING_DIR), asset_sig)
 
     # Inject Auth state (Google or Guest) for the landing page UI
