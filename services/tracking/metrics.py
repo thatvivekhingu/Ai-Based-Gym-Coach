@@ -39,6 +39,12 @@ def sync_metrics_update(context):
     for key, default in fields.items():
         st.session_state[key] = latest_metrics.get(key, default)
 
+    if "form_score" in latest_metrics:
+        fs = int(latest_metrics["form_score"])
+        st.session_state.live_form_score = fs
+        st.session_state.session_form_sum = st.session_state.get("session_form_sum", 0) + fs
+        st.session_state.session_form_count = st.session_state.get("session_form_count", 0) + 1
+
     reps_per_set = st.session_state.get("reps_per_set", 0)
     target_sets = st.session_state.get("target_sets", 0)
 

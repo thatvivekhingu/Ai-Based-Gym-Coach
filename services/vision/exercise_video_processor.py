@@ -71,31 +71,190 @@ class VideoProcessorClass(VideoProcessorBase):
         with self._lock:
             return self._exercise_type
         
-    def _draw_skeleton(self, img, landmarks):
+    def _evaluate_form(self, metrics, ex_type):
+        """Return (form_score_pct, bad_joint_indices, primary_triplet, primary_angle_val, status_line)."""
+        bad_joints = set()
+        score = 100
+        triplet = (23, 25, 27)
+        angle_val = None
+        status_line = "FORM: OPTIMAL"
+
+        if ex_type == "Squats":
+            triplet = (23, 25, 27)
+            angle_val = metrics.get("knee_angle")
+            if metrics.get("depth_status") == "TOO HIGH":
+                bad_joints.update((25, 26))
+                score -= 30
+            if isinstance(metrics.get("back_angle"), (int, float)) and metrics["back_angle"] < 130:
+                bad_joints.update((11, 12, 23, 24))
+                score -= 25
+            status_line = f"KNEE {metrics.get('knee_angle', 0)}deg | {metrics.get('depth_status', 'N/A')}"
+        elif ex_type == "Push-ups":
+            triplet = (11, 13, 15)
+            angle_val = metrics.get("elbow_angle")
+            if metrics.get("body_alignment") == "Poor Form":
+                bad_joints.update((23, 24))
+                score -= 25
+            if metrics.get("hip_status") in ("SAGGING", "PIKED UP"):
+                bad_joints.update((23, 24))
+                score -= 30
+            status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | HIP {metrics.get('hip_status', 'N/A')}"
+        elif ex_type == "Biceps Curls (Dumbbell)":
+            triplet = (11, 13, 15)
+            angle_val = metrics.get("elbow_angle")
+            if metrics.get("swing_status") == "SWINGING":
+                bad_joints.update((11, 12, 23, 24))
+                score -= 30
+            if metrics.get("shoulder_status") == "ELBOW DRIFTING":
+                bad_joints.update((13, 14))
+                score -= 25
+            status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('swing_status', 'N/A')}"
+        elif ex_type == "Shoulder Press":
+            triplet = (11, 13, 15)
+            angle_val = metrics.get("elbow_angle")
+            arch = metrics.get("back_arch_status", "")
+            if arch == "Excessive Arch":
+                bad_joints.update((23, 24))
+                score -= 35
+            elif arch == "Slight Arch":
+                bad_joints.update((23, 24))
+                score -= 15
+            status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('extension_status', 'N/A')}"
+        elif ex_type == "Lunges":
+            triplet = (23, 25, 27)
+            angle_val = metrics.get("front_knee_angle")
+            if metrics.get("balance_status") == "OFF BALANCE":
+                bad_joints.update((25, 26))
+                score -= 35
+            status_line = f"KNEE {metrics.get('front_knee_angle', 0)}deg | {metrics.get('balance_status', 'N/A')}"
+        elif ex_type == "Jumping Jacks":
+            triplet = (23, 11, 15)
+            angle_val = metrics.get("arm_angle")
+            if metrics.get("jack_form") in ("ARMS LOW", "FEET NARROW"):
+                bad_joints.update((11, 12, 15, 16))
+                score -= 25
+            status_line = f"ARM {metrics.get('arm_angle', 0)}deg | {metrics.get('jack_form', 'N/A')}"
+        elif ex_type == "Pull-ups / Chin-ups":
+            triplet = (11, 13, 15)
+            angle_val = metrics.get("elbow_angle")
+            if metrics.get("kip_status") == "KIPPING":
+                bad_joints.update((23, 24, 27, 28))
+                score -= 30
+            status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('kip_status', 'N/A')}"
+        elif ex_type == "Tricep Dips":
+            triplet = (11, 13, 15)
+            angle_val = metrics.get("elbow_angle")
+            if metrics.get("lean_status") == "EXCESSIVE LEAN":
+                bad_joints.update((11, 12))
+                score -= 30
+            status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('dip_depth', 'N/A')}"
+        elif ex_type == "Plank Hold":
+            triplet = (11, 23, 27)
+            if metrics.get("body_alignment") == "Poor Form":
+                bad_joints.update((23, 24))
+                score -= 25
+            if metrics.get("hip_status") in ("SAGGING", "PIKED UP"):
+                bad_joints.update((23, 24))
+                score -= 35
+            status_line = f"HOLD {metrics.get('hold_seconds', 0)}s | HIP {metrics.get('hip_status', 'N/A')}"
+        elif ex_type == "Mountain Climbers":
+            triplet = (23, 25, 27)
+            angle_val = metrics.get("knee_drive_angle")
+            if metrics.get("hip_status") in ("SAGGING", "PIKED UP"):
+                bad_joints.update((23, 24))
+                score -= 30
+            status_line = f"LEG {metrics.get('active_leg', 'N/A')} | HIP {metrics.get('hip_status', 'N/A')}"
+
+        return max(25, min(100, score)), bad_joints, triplet, angle_val, status_line
+
+    def _draw_joint_arc(self, img, landmarks, triplet, angle_val, is_bad):
+        """Draw a translucent angle arc and degree pill at the primary tracked joint."""
         h, w = img.shape[:2]
+        a_idx, b_idx, c_idx = triplet
+        pa, pb, pc = landmarks[a_idx], landmarks[b_idx], landmarks[c_idx]
+        if pa.visibility <= 0.6 or pb.visibility <= 0.6 or pc.visibility <= 0.6:
+            return
+
+        ax, ay = int(pa.x * w), int(pa.y * h)
+        bx, by = int(pb.x * w), int(pb.y * h)
+        cx, cy = int(pc.x * w), int(pc.y * h)
+
+        ang1 = np.degrees(np.arctan2(ay - by, ax - bx))
+        ang2 = np.degrees(np.arctan2(cy - by, cx - bx))
+        diff = (ang2 - ang1 + 360) % 360
+        if diff > 180:
+            ang1, ang2 = ang2, ang1 + 360
+
+        arc_color = (45, 165, 255) if is_bad else (90, 230, 140)
+        overlay = img.copy()
+        cv2.ellipse(overlay, (bx, by), (34, 34), 0, ang1, ang2, arc_color, -1, cv2.LINE_AA)
+        cv2.addWeighted(overlay, 0.24, img, 0.76, 0, img)
+        cv2.ellipse(img, (bx, by), (34, 34), 0, ang1, ang2, arc_color, 3, cv2.LINE_AA)
+
+        if isinstance(angle_val, (int, float)) and angle_val > 0:
+            cv2.putText(
+                img,
+                f"{int(angle_val)}deg",
+                (bx + 14, by - 14),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.65,
+                arc_color,
+                2,
+                cv2.LINE_AA,
+            )
+
+    def _draw_skeleton(self, img, landmarks, bad_joints=None):
+        h, w = img.shape[:2]
+        bad_joints = bad_joints or set()
 
         for start_idx, end_idx in POSE_CONNECTIONS:
             p1 = landmarks[start_idx]
             p2 = landmarks[end_idx]
 
             if p1.visibility > 0.7 and p2.visibility > 0.7:
+                is_seg_bad = start_idx in bad_joints or end_idx in bad_joints
+                seg_color = (45, 150, 255) if is_seg_bad else (90, 225, 130)
                 cv2.line(
                     img,
                     (int(p1.x * w), int(p1.y * h)),
                     (int(p2.x * w), int(p2.y * h)),
-                    (0, 255, 0),
-                    8
+                    seg_color,
+                    5,
+                    cv2.LINE_AA,
                 )
-        
-        for lm in landmarks:
+
+        for idx, lm in enumerate(landmarks):
             if lm.visibility > 0.7:
-                cv2.circle(
-                    img, 
-                    (int(lm.x * w), int(lm.y * h)),
-                    8,
-                    (255, 0, 0),
-                    -1
-                )
+                pt = (int(lm.x * w), int(lm.y * h))
+                if idx in bad_joints:
+                    cv2.circle(img, pt, 13, (40, 120, 255), 2, cv2.LINE_AA)
+                    cv2.circle(img, pt, 7, (50, 70, 255), -1, cv2.LINE_AA)
+                else:
+                    cv2.circle(img, pt, 6, (255, 210, 60), -1, cv2.LINE_AA)
+
+    def _draw_pro_hud(self, img, ex_type, metrics, form_score, status_line):
+        """Draw a translucent top-left HUD card with reps and a live form-score bar."""
+        reps = int(metrics.get("reps", 0) or 0)
+        box_w, box_h = 315, 92
+        x0, y0 = 16, 16
+
+        overlay = img.copy()
+        cv2.rectangle(overlay, (x0, y0), (x0 + box_w, y0 + box_h), (14, 14, 18), -1)
+        cv2.addWeighted(overlay, 0.72, img, 0.28, 0, img)
+
+        bar_color = (90, 225, 130) if form_score >= 80 else ((45, 175, 255) if form_score >= 55 else (60, 60, 255))
+        cv2.rectangle(img, (x0, y0), (x0 + box_w, y0 + box_h), bar_color, 1, cv2.LINE_AA)
+
+        cv2.putText(img, ex_type.upper()[:22], (x0 + 12, y0 + 24), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (235, 235, 240), 1, cv2.LINE_AA)
+        cv2.putText(img, f"REPS: {reps}   FORM: {form_score}%", (x0 + 12, y0 + 48), cv2.FONT_HERSHEY_SIMPLEX, 0.58, bar_color, 2, cv2.LINE_AA)
+
+        # Form gauge bar
+        bar_x, bar_y, bar_w, bar_h = x0 + 12, y0 + 58, box_w - 24, 8
+        cv2.rectangle(img, (bar_x, bar_y), (bar_x + bar_w, bar_y + bar_h), (55, 55, 65), -1)
+        fill_w = max(4, int(bar_w * (form_score / 100.0)))
+        cv2.rectangle(img, (bar_x, bar_y), (bar_x + fill_w, bar_y + bar_h), bar_color, -1)
+
+        cv2.putText(img, status_line[:34], (x0 + 12, y0 + 83), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (195, 200, 210), 1, cv2.LINE_AA)
             
     def _draw_no_pose_warnings(self, img):
         cv2.putText(
@@ -229,8 +388,6 @@ class VideoProcessorClass(VideoProcessorBase):
         if result.pose_landmarks:
             landmarks = result.pose_landmarks[0]
 
-            self._draw_skeleton(image, landmarks)
-
             ex_type = self.get_exercise()
 
             detector = self._detectors.get(ex_type)
@@ -239,10 +396,16 @@ class VideoProcessorClass(VideoProcessorBase):
                 metrics = detector.process(landmarks)
 
                 metrics["pose_detected"] = True
+                form_score, bad_joints, triplet, angle_val, status_line = self._evaluate_form(metrics, ex_type)
+                metrics["form_score"] = form_score
 
-                self._draw_overlays(image, metrics, ex_type)
+                self._draw_skeleton(image, landmarks, bad_joints=bad_joints)
+                self._draw_joint_arc(image, landmarks, triplet, angle_val, bool(bad_joints))
+                self._draw_pro_hud(image, ex_type, metrics, form_score, status_line)
 
                 self.set_latest_metrics(metrics)
+            else:
+                self._draw_skeleton(image, landmarks)
         else:
             self._draw_no_pose_warnings(image)
             

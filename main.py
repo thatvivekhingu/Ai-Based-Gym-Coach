@@ -177,7 +177,12 @@ def _start_workout(exercise: str, sets: int, reps: int) -> None:
     st.session_state.current_set_reps = 0
     st.session_state.sets_completed = 0
     st.session_state.workout_started = True
-    st.session_state.set_cycle_started_at = time.time()
+    st.session_state.session_started_at = time.time()
+    st.session_state.set_cycle_started_at = st.session_state.session_started_at
+    st.session_state.session_form_sum = 0
+    st.session_state.session_form_count = 0
+    st.session_state.live_form_score = 100
+    st.session_state.last_workout_summary = None
     st.session_state.last_saved_sets_completed = 0
     st.session_state.last_notified_sets_completed = 0
     st.session_state.last_notified_workout_complete = False
@@ -195,14 +200,41 @@ def _end_workout(exercise: str) -> None:
     reps_per_set = int(st.session_state.get("reps_per_set", 0) or 0)
     last_saved_sets = int(st.session_state.get("last_saved_sets_completed", 0) or 0)
     unsaved_reps = max(0, total_reps - (last_saved_sets * reps_per_set))
+    user_id = st.session_state.get("user_id")
+    now_ts = time.time()
+    session_start = float(st.session_state.get("session_started_at") or st.session_state.get("set_cycle_started_at") or now_ts)
+    duration_sec = max(1, int(round(now_ts - session_start)))
 
-    if unsaved_reps > 0:
-        user_id = st.session_state.get("user_id")
-        if isinstance(user_id, int):
-            now_ts = time.time()
-            started_at = st.session_state.get("set_cycle_started_at", now_ts)
-            time_taken = max(1, int(round(now_ts - started_at)))
-            add_exercise(user_id, exercise, unsaved_reps, 0, time_taken)
+    prev_best = 0
+    weight_kg = 70.0
+    if isinstance(user_id, int):
+        prev_rows = get_users_exercises(user_id)
+        for r in prev_rows:
+            if str(r["exercise_name"]) == exercise:
+                prev_best = max(prev_best, int(r["reps"] or 0))
+        prof = get_user_profile(user_id)
+        weight_kg = float(prof.get("weight_kg", 70.0) or 70.0)
+
+    if unsaved_reps > 0 and isinstance(user_id, int):
+        started_at = st.session_state.get("set_cycle_started_at", now_ts)
+        time_taken = max(1, int(round(now_ts - started_at)))
+        add_exercise(user_id, exercise, unsaved_reps, 0, time_taken)
+
+    form_cnt = int(st.session_state.get("session_form_count", 0) or 0)
+    form_sum = int(st.session_state.get("session_form_sum", 0) or 0)
+    form_accuracy = round(form_sum / form_cnt) if form_cnt > 0 else 95
+    calories = round((total_reps * 0.42 + (duration_sec / 60.0) * 5.0) * (weight_kg / 70.0), 1) if total_reps > 0 or duration_sec >= 5 else 0.0
+    sets_done = int(st.session_state.get("sets_completed", 0) or 0) or (1 if total_reps > 0 else 0)
+
+    st.session_state.last_workout_summary = {
+        "exercise": exercise,
+        "reps": total_reps,
+        "sets": sets_done,
+        "duration_sec": duration_sec,
+        "calories": calories,
+        "form_accuracy": form_accuracy,
+        "is_pr": total_reps > 0 and total_reps >= prev_best,
+    }
 
     st.session_state.workout_started = False
     st.session_state.scroll_to_top_once = True
@@ -435,6 +467,10 @@ def _render_workout_studio() -> None:
             st.caption(f"Overall Workout Progress ({int(set_pct * 100)}%)")
             st.progress(set_pct)
 
+            live_form = int(st.session_state.get("live_form_score", 100))
+            st.caption(f"Live Form Accuracy ({live_form}%)")
+            st.progress(min(1.0, max(0.0, live_form / 100.0)))
+
         with st.container(border=True):
             st.markdown("#### 📐 Form & Biomechanics")
             _render_exercise_metrics(exercise)
@@ -607,9 +643,104 @@ def _render_profile_page() -> None:
         _render_workout_history()
 
 
+def _render_workout_summary_card() -> None:
+    """Render post-workout Session Summary card if a session just ended."""
+    summary = st.session_state.get("last_workout_summary")
+    if not summary:
+        return
+
+    with st.container(border=True):
+        top_l, top_r = st.columns([4, 1], vertical_alignment="center")
+        with top_l:
+            pr_badge = ' &nbsp;<span class="tip-pill">🏆 NEW PERSONAL BEST</span>' if summary.get("is_pr") else ""
+            st.markdown(f"#### 🎉 Session Summary — {summary['exercise']}{pr_badge}", unsafe_allow_html=True)
+        with top_r:
+            if st.button("✕ Dismiss", key="dismiss_summary_btn", use_container_width=True):
+                st.session_state.last_workout_summary = None
+                st.rerun()
+
+        s1, s2, s3, s4 = st.columns(4)
+        s1.metric("Total Reps", f"{summary['reps']}")
+        s2.metric("Sets", f"{summary['sets']}")
+        s3.metric("Calories Burned", f"{summary['calories']} kcal")
+        s4.metric("Form Accuracy", f"{summary['form_accuracy']}%")
+        st.caption(f"Session Duration: **{summary['duration_sec']}s**")
+
+
+def _render_pr_and_charts() -> None:
+    """Render Personal Records strip and interactive weekly progress charts at top of Exercise page."""
+    import pandas as pd
+
+    user_id = st.session_state.get("user_id", 0)
+    if not isinstance(user_id, int):
+        return
+
+    rows = get_users_exercises(user_id)
+    total_reps = sum(int(r["reps"] or 0) for r in rows)
+    total_time = sum(int(r["time"] or 0) for r in rows)
+
+    date_set = sorted({str(r["created_at"] or "")[:10] for r in rows if r["created_at"]}, reverse=True)
+    streak = 0
+    if date_set:
+        today = datetime.datetime.now(datetime.timezone.utc).date()
+        cursor = today
+        dates_parsed = {datetime.date.fromisoformat(d) for d in date_set if len(d) == 10}
+        if cursor not in dates_parsed and (cursor - datetime.timedelta(days=1)) in dates_parsed:
+            cursor = cursor - datetime.timedelta(days=1)
+        while cursor in dates_parsed:
+            streak += 1
+            cursor -= datetime.timedelta(days=1)
+
+    best_ex_label = "—"
+    if rows:
+        by_ex: dict[str, int] = {}
+        for r in rows:
+            ex_n = str(r["exercise_name"])
+            by_ex[ex_n] = by_ex.get(ex_n, 0) + int(r["reps"] or 0)
+        top_ex = max(by_ex, key=by_ex.get)
+        best_ex_label = f"{top_ex.split(' ')[0]} ({by_ex[top_ex]})"
+
+    mins, secs = divmod(total_time, 60)
+    time_label = f"{mins}m {secs}s" if mins else f"{secs}s"
+
+    with st.container(border=True):
+        st.markdown('<span class="tip-pill">PERSONAL RECORDS & STREAK</span>', unsafe_allow_html=True)
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("🔥 Current Streak", f"{streak} Day{'s' if streak != 1 else ''}")
+        k2.metric("🏆 Lifetime Reps", f"{total_reps}")
+        k3.metric("⚡ Top Exercise", best_ex_label)
+        k4.metric("⏱️ Active Time", time_label)
+
+        if rows:
+            with st.expander("📊 Weekly Volume & Exercise Breakdown", expanded=False):
+                today_d = datetime.datetime.now(datetime.timezone.utc).date()
+                last_7 = [(today_d - datetime.timedelta(days=i)).isoformat() for i in range(6, -1, -1)]
+                daily_map = {d: 0 for d in last_7}
+                ex_map: dict[str, int] = {}
+                for r in rows:
+                    d_str = str(r["created_at"] or "")[:10]
+                    rep_v = int(r["reps"] or 0)
+                    if d_str in daily_map:
+                        daily_map[d_str] += rep_v
+                    ex_n = str(r["exercise_name"])
+                    ex_map[ex_n] = ex_map.get(ex_n, 0) + rep_v
+
+                ch1, ch2 = st.columns(2)
+                with ch1:
+                    st.caption("Last 7 Days Reps")
+                    df_week = pd.DataFrame({"Day": [d[5:] for d in last_7], "Reps": [daily_map[d] for d in last_7]}).set_index("Day")
+                    st.bar_chart(df_week, color="#f5a623", height=220)
+                with ch2:
+                    st.caption("Reps by Exercise")
+                    df_ex = pd.DataFrame({"Exercise": list(ex_map.keys()), "Reps": list(ex_map.values())}).set_index("Exercise")
+                    st.bar_chart(df_ex, color="#00d2ff", height=220)
+
+
 def _render_pre_workout_dashboard() -> None:
-    """Render exercise-first Workout Setup with session target and video preview beneath each option."""
+    """Render exercise-first Workout Setup with PR strip, summary card, and video previews."""
     st.divider()
+    _render_workout_summary_card()
+    _render_pr_and_charts()
     st.markdown("### 🏋️ Which exercise would you like to do?")
     st.caption("Set your target volume, preview the pose-tracked form demo, and tap Start.")
 
