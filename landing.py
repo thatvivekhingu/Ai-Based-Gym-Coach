@@ -128,12 +128,22 @@ def show_landing():
     st.markdown(
         """
         <style>
-        .stApp,
+        html, body {
+            background-color: #0a0a0a !important;
+            overflow: hidden !important;
+        }
+        .stApp {
+            background-color: #0a0a0a !important;
+            background-image: none !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            height: 100vh !important;
+        }
         [data-testid="stAppViewContainer"],
         [data-testid="stMain"] {
             background-color: #0a0a0a !important;
             background-image: none !important;
-            overflow-y: auto !important;
+            overflow: visible !important;
             height: auto !important;
             max-height: none !important;
         }
@@ -242,7 +252,9 @@ def show_landing():
             background-color: #0a0a0a !important;
             margin: 0;
             padding: 0;
-            overflow-x: hidden;
+            overflow: visible !important;
+            overflow-x: clip !important;
+            height: auto !important;
         }}
         .hero {{
             min-height: 660px !important;
@@ -278,11 +290,15 @@ def show_landing():
         function resizeFrame() {
             try {
                 if (window.frameElement) {
-                    const h = document.body.scrollHeight;
+                    const h = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
                     window.frameElement.style.height = h + "px";
                     window.frameElement.setAttribute("height", String(h));
+                    window.frameElement.style.overflow = "hidden";
                 }
             } catch (e) {}
+        }
+        if (window.ResizeObserver && document.body) {
+            new ResizeObserver(resizeFrame).observe(document.body);
         }
 
         function setReactInputValue(el, value) {
