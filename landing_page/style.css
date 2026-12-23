@@ -1888,3 +1888,28 @@ img {
 .guest-modal-actions {
     margin-top: 18px;
 }
+
+@media (max-width: 640px) {
+    .nav {
+        padding: 14px 18px;
+    }
+
+    .hero-actions {
+        flex-direction: column;
+        width: 100%;
+        max-width: 320px;
+    }
+
+    .hero-actions > * {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .guest-modal-card {
+        padding: 18px;
+    }
+
+    .guest-modal-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -542,9 +542,7 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) 
             st.markdown(
                 f'<div class="guide-video-wrap">'
                 f'<div class="pose-hud-badge"><span class="pose-hud-dot"></span><span>POSE TRACKING</span></div>'
-                f'<video class="lazy-guide-video" muted loop playsinline preload="metadata">'
-                f'<source src="{static_url}" type="video/mp4" />'
-                f"</video>"
+                f'<video class="lazy-guide-video" src="{static_url}" muted loop playsinline preload="none"></video>'
                 f"</div>",
                 unsafe_allow_html=True,
             )

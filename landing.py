@@ -36,7 +36,12 @@ def _embed_media_assets(html: str, landing_dir_str: str, asset_sig: tuple = ()) 
             )
 
     video_file = landing_dir / "videos" / "video.mp4"
-    if video_file.exists():
+    if (landing_dir.parent / "static" / "videos" / "landing-demo.mp4").exists():
+        html = html.replace(
+            'src="videos/video.mp4"',
+            'src="/app/static/videos/landing-demo.mp4" preload="metadata"',
+        )
+    elif video_file.exists():
         v_b64 = base64.b64encode(video_file.read_bytes()).decode("utf-8")
         html = html.replace(
             'src="videos/video.mp4"',
