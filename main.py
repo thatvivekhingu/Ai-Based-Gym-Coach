@@ -562,7 +562,7 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) 
 
 
 def _render_user_profile() -> None:
-    """Render full Athlete Profile section for both Normal and Google-authenticated users."""
+    """Render modern Athlete Profile hub for both Guest/Normal and Google-authenticated users."""
     username = str(st.session_state.get("username", "Athlete"))
     user_id = st.session_state.get("user_id", 0)
     user_email = str(st.session_state.get("user_email", "") or "")
@@ -575,8 +575,10 @@ def _render_user_profile() -> None:
         "weight_kg": 70.0,
         "height_cm": 172.0,
         "daily_rep_goal": 50,
+        "phone": "",
     }
     goal = str(st.session_state.get("workout_goal") or profile["fitness_goal"])
+    phone_val = str(profile.get("phone", "") or "")
 
     rows = get_users_exercises(user_id) if isinstance(user_id, int) else []
     total_reps = sum(int(r["reps"] or 0) for r in rows)
@@ -590,10 +592,22 @@ def _render_user_profile() -> None:
         if str(r["created_at"] or "").startswith(today_str)
     )
     daily_goal = max(1, int(profile.get("daily_rep_goal", 50)))
-    daily_pct = min(1.0, today_reps / daily_goal)
+    daily_pct = int(min(1.0, today_reps / daily_goal) * 100)
 
     height_m = max(0.5, float(profile.get("height_cm", 172.0)) / 100.0)
     bmi = round(float(profile.get("weight_kg", 70.0)) / (height_m ** 2), 1)
+    bmi_tag = "Normal" if 18.5 <= bmi < 25 else ("Underweight" if bmi < 18.5 else "Elevated")
+
+    if total_reps >= 1500:
+        rank_label = "👑 ELITE"
+    elif total_reps >= 750:
+        rank_label = "🥇 GOLD"
+    elif total_reps >= 300:
+        rank_label = "🥈 SILVER"
+    elif total_reps >= 100:
+        rank_label = "🥉 BRONZE"
+    else:
+        rank_label = "⚡ ROOKIE"
 
     fav_ex = "—"
     if rows:
@@ -605,55 +619,82 @@ def _render_user_profile() -> None:
 
     initial = (username[:1] or "A").upper()
     avatar_html = (
-        f'<img class="profile-avatar-img" src="{user_picture}" alt="{username}" />'
+        f'<img class="athlete-avatar-lg" src="{user_picture}" alt="{username}" />'
         if user_picture
-        else f'<div class="profile-avatar-fallback">{initial}</div>'
+        else f'<div class="athlete-avatar-fallback-lg">{initial}</div>'
     )
-    id_line = f"ID #{user_id}" + (f" &nbsp;•&nbsp; {user_email}" if user_email else f" &nbsp;•&nbsp; @{username.lower().replace(' ', '_')}")
-    badge_label = "GOOGLE VERIFIED" if is_google else "NORMAL LOGIN"
+    contact_parts = [f"ID #{user_id}"]
+    if user_email:
+        contact_parts.append(user_email)
+    if phone_val:
+        contact_parts.append(f"📱 {phone_val}")
+    if not user_email and not phone_val:
+        contact_parts.append(f"@{username.lower().replace(' ', '_')}")
+    id_line = " &nbsp;•&nbsp; ".join(contact_parts)
+    badge_label = "GOOGLE VERIFIED" if is_google else "GUEST ATHLETE"
+
+    mins, secs = divmod(total_time, 60)
+    time_label = f"{mins}m {secs}s" if mins else f"{secs}s"
 
     with st.container(border=True):
-        p_info, p_action = st.columns([3.5, 1], vertical_alignment="center")
+        p_info, p_action = st.columns([3.2, 1.3], vertical_alignment="center")
         with p_info:
             st.markdown(
-                f'<div class="profile-row">'
+                f'<div class="athlete-hero-row">'
                 f'{avatar_html}'
                 f'<div class="profile-meta">'
                 f'<div class="profile-name-line">'
-                f'<span class="profile-name">{username}</span>'
+                f'<span class="profile-name" style="font-size:1.25rem;">{username}</span>'
                 f'<span class="profile-badge">{badge_label}</span>'
+                f'<span class="athlete-rank-pill">{rank_label}</span>'
                 f'</div>'
                 f'<div class="profile-id">{id_line}</div>'
-                f'<div class="profile-stats">'
-                f'<span>{goal}</span> &nbsp;|&nbsp; '
-                f'<strong>{total_reps}</strong> Reps &nbsp;•&nbsp; '
-                f'<strong>{total_sets}</strong> Sets &nbsp;•&nbsp; '
-                f'<strong>{total_time}s</strong> Active &nbsp;•&nbsp; '
-                f'BMI <strong>{bmi}</strong>'
-                f'</div>'
+                f'<div class="profile-stats"><span>{goal}</span> &nbsp;|&nbsp; Top Exercise: <strong>{fav_ex}</strong></div>'
                 f'</div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
         with p_action:
-            btn_label = "🚪 Sign Out" if is_google else "🔄 Switch Account"
-            if st.button(btn_label, key="profile_signout_btn", use_container_width=True):
-                for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending", "stay_on_home"):
-                    st.session_state.pop(k, None)
-                st.query_params["page"] = "home"
-                if is_google:
-                    try:
-                        st.logout()
-                    except Exception:
-                        st.rerun()
-                else:
+            b1, b2 = st.columns(2)
+            with b1:
+                if st.button("🏋️ Workouts", key="profile_back_workout_btn", use_container_width=True):
+                    st.query_params["page"] = "workout"
                     st.rerun()
+            with b2:
+                btn_label = "🚪 Sign Out" if is_google else "🔄 Switch"
+                if st.button(btn_label, key="profile_signout_btn", use_container_width=True):
+                    for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending", "stay_on_home"):
+                        st.session_state.pop(k, None)
+                    st.query_params["page"] = "home"
+                    if is_google:
+                        try:
+                            st.logout()
+                        except Exception:
+                            st.rerun()
+                    else:
+                        st.rerun()
 
-        st.caption(f"Today's Rep Goal: **{today_reps} / {daily_goal} reps** ({int(daily_pct * 100)}%) &nbsp;|&nbsp; Top Exercise: **{fav_ex}**")
-        st.progress(daily_pct)
+        st.markdown(
+            f'<div class="athlete-kpi-grid">'
+            f'<div class="studio-stat-tile"><div class="studio-stat-label">Lifetime Reps</div><div class="studio-stat-val accent">{total_reps}</div></div>'
+            f'<div class="studio-stat-tile"><div class="studio-stat-label">Total Sets</div><div class="studio-stat-val">{total_sets}</div></div>'
+            f'<div class="studio-stat-tile"><div class="studio-stat-label">Active Time</div><div class="studio-stat-val">{time_label}</div></div>'
+            f'<div class="studio-stat-tile"><div class="studio-stat-label">BMI ({bmi_tag})</div><div class="studio-stat-val good">{bmi}</div></div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
-        with st.container(border=False):
-            st.markdown("#### ⚙️ Profile & Fitness Goals")
+        st.markdown(
+            f'<div class="studio-bar-row">'
+            f'<div class="studio-bar-meta"><span>🎯 Today\'s Rep Goal ({today_reps} / {daily_goal} reps)</span><span>{daily_pct}%</span></div>'
+            f'<div class="studio-bar-track"><div class="studio-bar-fill" style="width:{daily_pct}%"></div></div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+    tab_goals, tab_hist = st.tabs(["⚙️ Body & Fitness Goals", "📅 Workout History"])
+    with tab_goals:
+        with st.container(border=True):
             goal_options = ["💪 Muscle Building", "🔥 Weight Loss", "🏋️ Strength", "⚡ General Fitness"]
             curr_idx = goal_options.index(goal) if goal in goal_options else 0
             with st.form("profile_edit_form"):
@@ -665,25 +706,24 @@ def _render_user_profile() -> None:
                 with c2:
                     new_weight = st.number_input("Weight (kg)", min_value=25.0, max_value=250.0, value=float(profile["weight_kg"]), step=0.5)
                     new_height = st.number_input("Height (cm)", min_value=100.0, max_value=240.0, value=float(profile["height_cm"]), step=1.0)
-                    st.metric("Calculated BMI", f"{round(new_weight / ((max(0.5, new_height / 100.0)) ** 2), 1)}")
+                    new_phone = st.text_input("Phone Number", value=phone_val, placeholder="e.g. 9876543210", max_chars=20)
 
-                if st.form_submit_button("💾 Save Profile", type="primary", use_container_width=True):
+                if st.form_submit_button("💾 Save Athlete Profile", type="primary", use_container_width=True):
                     if isinstance(user_id, int):
-                        upsert_user_profile(user_id, new_goal, new_age, new_weight, new_height, new_daily)
+                        upsert_user_profile(user_id, new_goal, new_age, new_weight, new_height, new_daily, phone=new_phone.strip())
                     st.session_state["workout_goal"] = new_goal
-                    st.success("Profile saved!")
+                    st.success("Profile updated!")
                     st.rerun()
+
+    with tab_hist:
+        with st.container(border=True):
+            _render_workout_history()
 
 
 def _render_profile_page() -> None:
-    """Render the dedicated Athlete Profile page with stats, goal editor, and full history."""
+    """Render the dedicated Athlete Profile page with hero hub, goal editor, and history tabs."""
     st.divider()
-    st.markdown("### 👤 Athlete Profile")
     _render_user_profile()
-    st.markdown("")
-    with st.container(border=True):
-        st.markdown("#### 📅 Workout History")
-        _render_workout_history()
 
 
 def _render_workout_summary_card() -> None:

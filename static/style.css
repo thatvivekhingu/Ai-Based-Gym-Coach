@@ -855,3 +855,61 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
   border: 1px solid rgba(239, 68, 68, 0.42);
   color: #fca5a5;
 }
+
+/* ── PRO ATHLETE PROFILE HUB ── */
+.athlete-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.athlete-avatar-lg,
+.athlete-avatar-fallback-lg {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid rgba(245, 158, 11, 0.65);
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.2);
+}
+
+.athlete-avatar-lg {
+  object-fit: cover;
+}
+
+.athlete-avatar-fallback-lg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(0, 210, 255, 0.14));
+  color: #fbbf24;
+  font-family: 'Ubuntu', sans-serif;
+  font-weight: 800;
+  font-size: 24px;
+}
+
+.athlete-rank-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  color: #fbbf24;
+}
+
+.athlete-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+
+@media (max-width: 640px) {
+  .athlete-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
