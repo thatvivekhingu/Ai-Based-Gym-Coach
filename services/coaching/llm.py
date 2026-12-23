@@ -17,11 +17,17 @@ class LLMCoach:
         self.system_prompt = PROMPT
         self.model = self.FALLBACK_MODELS[0]
 
-    def give_feedback(self, event, issue):
-        prompt = f"Event: {event}"
-
+    def give_feedback(self, event, issue, exercise=None, metrics=None):
+        parts = [f"Event: {event}"]
+        if exercise:
+            parts.append(f"Exercise: {exercise}")
         if issue:
-            prompt += f" Form Issue: {issue}"
+            parts.append(f"Telemetry: {issue}")
+        elif metrics:
+            live = ", ".join(f"{k}={v}" for k, v in metrics.items() if k != "pose_detected")
+            if live:
+                parts.append(f"Telemetry: {live}")
+        prompt = " | ".join(parts)
 
         messages = [
             {"role": "system", "content": self.system_prompt},

@@ -15,87 +15,51 @@ class VoicePipeline:
         if "issue" in metrics:
             return metrics["issue"]
 
+        bad_signals = []
         if exercise == "Squats":
-            depth = metrics.get("depth_status", "")
+            if metrics.get("depth_status") == "TOO HIGH":
+                bad_signals.append(f"depth_status=TOO HIGH, knee_angle={metrics.get('knee_angle')}°")
             back_angle = metrics.get("back_angle", 180)
-            knee_angle = metrics.get("knee_angle")
-
-            if depth == "TOO HIGH":
-                angle_txt = f" (knee angle {int(knee_angle)}°)" if isinstance(knee_angle, (int, float)) else ""
-                return f"Knees / Squat Depth{angle_txt}: Squat is too shallow — bend your knees and drop your hips lower."
-
             if isinstance(back_angle, (int, float)) and back_angle < 130:
-                return f"Lower Back Posture (back angle {int(back_angle)}°): Leaning too far forward — keep your chest lifted."
-
+                bad_signals.append(f"back_angle={int(back_angle)}° (<130° forward lean)")
         elif exercise == "Push-ups":
-            alignment = metrics.get("body_alignment", "")
-            hip_status = metrics.get("hip_status", "")
-            
-            if alignment == "Poor Form":
-                return "The user's body is not straight during the push-up."
-
-            if hip_status == "SAGGING":
-                return "The user's hips are sagging down during the push-up."
-
-            if hip_status == "PIKED UP":
-                return "The user's hips are too high — lower them to form a straight line."
-
+            if metrics.get("body_alignment") == "Poor Form":
+                bad_signals.append(f"body_alignment=Poor Form, elbow_angle={metrics.get('elbow_angle')}°")
+            if metrics.get("hip_status") in ("SAGGING", "PIKED UP"):
+                bad_signals.append(f"hip_status={metrics.get('hip_status')}")
         elif exercise == "Biceps Curls (Dumbbell)":
-            swing = metrics.get("swing_status", "")
-            shoulder = metrics.get("shoulder_status", "")
-            
-            if swing == "SWINGING":
-                return "The user is swinging their torso during the curl — keep the body still."
-
-            if shoulder == "ELBOW DRIFTING":
-                return "The user's elbow is drifting away from their side during the curl."
-
+            if metrics.get("swing_status") == "SWINGING":
+                bad_signals.append(f"swing_status=SWINGING, elbow_angle={metrics.get('elbow_angle')}°")
+            if metrics.get("shoulder_status") == "ELBOW DRIFTING":
+                bad_signals.append(f"shoulder_status=ELBOW DRIFTING, elbow_angle={metrics.get('elbow_angle')}°")
         elif exercise == "Shoulder Press":
-            back_arch = metrics.get("back_arch_status", "")
-            extension = metrics.get("extension_status", "")
-            
-            if back_arch == "Excessive Arch":
-                return "The user is arching their lower back excessively during the press."
-
-            if back_arch == "Slight Arch":
-                return "Slight back arch detected — encourage the user to brace their core."
-
+            if metrics.get("back_arch_status") in ("Excessive Arch", "Slight Arch"):
+                bad_signals.append(f"back_arch_status={metrics.get('back_arch_status')}, elbow_angle={metrics.get('elbow_angle')}°")
         elif exercise == "Lunges":
-            balance = metrics.get("balance_status", "")
-            
-            if balance == "OFF BALANCE":
-                return "The user is losing balance during the lunge — feet should be hip-width apart."
-
+            if metrics.get("balance_status") == "OFF BALANCE":
+                bad_signals.append(f"balance_status=OFF BALANCE, front_knee_angle={metrics.get('front_knee_angle')}°, torso_angle={metrics.get('torso_angle')}°")
         elif exercise == "Jumping Jacks":
-            jack_form = metrics.get("jack_form", "")
-            if jack_form == "ARMS LOW":
-                return "Raise both arms higher overhead on each jumping jack."
-            if jack_form == "FEET NARROW":
-                return "Jump your feet wider apart to match your overhead arm raise."
-
+            if metrics.get("jack_form") in ("ARMS LOW", "FEET NARROW"):
+                bad_signals.append(f"jack_form={metrics.get('jack_form')}, arm_angle={metrics.get('arm_angle')}°, stance_ratio={metrics.get('stance_ratio')}")
         elif exercise == "Pull-ups / Chin-ups":
             if metrics.get("kip_status") == "KIPPING":
-                return "Control your legs and avoid kipping or swinging during the pull-up."
-
+                bad_signals.append(f"kip_status=KIPPING, elbow_angle={metrics.get('elbow_angle')}°")
         elif exercise == "Tricep Dips":
             if metrics.get("lean_status") == "EXCESSIVE LEAN":
-                return "Keep your torso more upright and avoid excessive forward lean during dips."
-
+                bad_signals.append(f"lean_status=EXCESSIVE LEAN, elbow_angle={metrics.get('elbow_angle')}°")
         elif exercise == "Plank Hold":
             if metrics.get("body_alignment") == "Poor Form":
-                return "Straighten your body into a rigid plank line from shoulders to ankles."
-            if metrics.get("hip_status") == "SAGGING":
-                return "Brace your core and lift your sagging hips during the plank."
-            if metrics.get("hip_status") == "PIKED UP":
-                return "Lower your hips slightly so your body forms a straight line."
-
+                bad_signals.append("body_alignment=Poor Form")
+            if metrics.get("hip_status") in ("SAGGING", "PIKED UP"):
+                bad_signals.append(f"hip_status={metrics.get('hip_status')}")
         elif exercise == "Mountain Climbers":
-            if metrics.get("hip_status") == "SAGGING":
-                return "Keep your core tight and stop your hips from sagging during mountain climbers."
-            if metrics.get("hip_status") == "PIKED UP":
-                return "Lower your hips to stay in a flat plank while driving your knees."
+            if metrics.get("hip_status") in ("SAGGING", "PIKED UP"):
+                bad_signals.append(f"hip_status={metrics.get('hip_status')}, knee_drive_angle={metrics.get('knee_drive_angle')}°")
 
-        return None
+        if not bad_signals:
+            return None
+
+        return "; ".join(bad_signals)
 
     def process_event(self, event, exercise, metrics):
         issue = self._find_form_issue(exercise, metrics)
@@ -113,12 +77,12 @@ class VoicePipeline:
                 return None
 
         try:
-            text = self.llm.give_feedback(event, issue)
+            text = self.llm.give_feedback(event, issue, exercise=exercise, metrics=metrics)
         except Exception as exc:
             logger.warning("Groq LLM feedback failed (%s): %s", type(exc).__name__, exc)
             if not issue:
                 return None
-            text = issue
+            text = f"{exercise}: {issue}"
 
         voice = None
         if not is_silent_milestone and (is_inactivity or issue):
