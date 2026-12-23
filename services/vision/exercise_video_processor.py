@@ -72,17 +72,15 @@ class VideoProcessorClass(VideoProcessorBase):
             return self._exercise_type
         
     def _evaluate_form(self, metrics, ex_type):
-        """Return (form_score_pct, bad_joint_indices, bad_landmark_tags, primary_triplet, primary_angle_val, status_line)."""
+        """Return (form_score_pct, bad_joint_indices, bad_landmark_tags, bilateral_triplets, status_line)."""
         bad_joints = set()
         bad_tags = []  # list of (landmark_idx, label, detail)
         score = 100
-        triplet = (23, 25, 27)
-        angle_val = None
+        triplets = [(23, 25, 27), (24, 26, 28)]
         status_line = "FORM: OPTIMAL"
 
         if ex_type == "Squats":
-            triplet = (23, 25, 27)
-            angle_val = metrics.get("knee_angle")
+            triplets = [(23, 25, 27), (24, 26, 28)]
             if metrics.get("depth_status") == "TOO HIGH":
                 bad_joints.update((25, 26))
                 bad_tags.append((25, "KNEE", f"Knee {metrics.get('knee_angle', 0)}deg — TOO HIGH"))
@@ -93,8 +91,7 @@ class VideoProcessorClass(VideoProcessorBase):
                 score -= 25
             status_line = f"KNEE {metrics.get('knee_angle', 0)}deg | {metrics.get('depth_status', 'N/A')}"
         elif ex_type == "Push-ups":
-            triplet = (11, 13, 15)
-            angle_val = metrics.get("elbow_angle")
+            triplets = [(11, 13, 15), (12, 14, 16)]
             if metrics.get("body_alignment") == "Poor Form":
                 bad_joints.update((23, 24))
                 bad_tags.append((23, "TORSO", "Body alignment — POOR FORM"))
@@ -105,8 +102,7 @@ class VideoProcessorClass(VideoProcessorBase):
                 score -= 30
             status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | HIP {metrics.get('hip_status', 'N/A')}"
         elif ex_type == "Biceps Curls (Dumbbell)":
-            triplet = (11, 13, 15)
-            angle_val = metrics.get("elbow_angle")
+            triplets = [(11, 13, 15), (12, 14, 16)]
             if metrics.get("swing_status") == "SWINGING":
                 bad_joints.update((11, 12, 23, 24))
                 bad_tags.append((23, "TORSO", "Torso — SWINGING"))
@@ -117,8 +113,7 @@ class VideoProcessorClass(VideoProcessorBase):
                 score -= 25
             status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('swing_status', 'N/A')}"
         elif ex_type == "Shoulder Press":
-            triplet = (11, 13, 15)
-            angle_val = metrics.get("elbow_angle")
+            triplets = [(11, 13, 15), (12, 14, 16)]
             arch = metrics.get("back_arch_status", "")
             if arch == "Excessive Arch":
                 bad_joints.update((23, 24))
@@ -130,39 +125,35 @@ class VideoProcessorClass(VideoProcessorBase):
                 score -= 15
             status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('extension_status', 'N/A')}"
         elif ex_type == "Lunges":
-            triplet = (23, 25, 27)
-            angle_val = metrics.get("front_knee_angle")
+            triplets = [(23, 25, 27), (24, 26, 28)]
             if metrics.get("balance_status") == "OFF BALANCE":
                 bad_joints.update((25, 26))
                 bad_tags.append((25, "FRONT KNEE", f"Knee {metrics.get('front_knee_angle', 0)}deg — OFF BALANCE"))
                 score -= 35
             status_line = f"KNEE {metrics.get('front_knee_angle', 0)}deg | {metrics.get('balance_status', 'N/A')}"
         elif ex_type == "Jumping Jacks":
-            triplet = (23, 11, 15)
-            angle_val = metrics.get("arm_angle")
+            triplets = [(23, 11, 15), (24, 12, 16)]
             if metrics.get("jack_form") in ("ARMS LOW", "FEET NARROW"):
                 bad_joints.update((11, 12, 15, 16))
                 bad_tags.append((15, "ARMS/STANCE", f"Form — {metrics.get('jack_form')}"))
                 score -= 25
             status_line = f"ARM {metrics.get('arm_angle', 0)}deg | {metrics.get('jack_form', 'N/A')}"
         elif ex_type == "Pull-ups / Chin-ups":
-            triplet = (11, 13, 15)
-            angle_val = metrics.get("elbow_angle")
+            triplets = [(11, 13, 15), (12, 14, 16)]
             if metrics.get("kip_status") == "KIPPING":
                 bad_joints.update((23, 24, 27, 28))
                 bad_tags.append((23, "HIP/LEGS", "Legs — KIPPING"))
                 score -= 30
             status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('kip_status', 'N/A')}"
         elif ex_type == "Tricep Dips":
-            triplet = (11, 13, 15)
-            angle_val = metrics.get("elbow_angle")
+            triplets = [(11, 13, 15), (12, 14, 16)]
             if metrics.get("lean_status") == "EXCESSIVE LEAN":
                 bad_joints.update((11, 12))
                 bad_tags.append((11, "SHOULDER/TORSO", "Torso — EXCESSIVE LEAN"))
                 score -= 30
             status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('dip_depth', 'N/A')}"
         elif ex_type == "Plank Hold":
-            triplet = (11, 23, 27)
+            triplets = [(11, 23, 27), (12, 24, 28)]
             if metrics.get("body_alignment") == "Poor Form":
                 bad_joints.update((23, 24))
                 bad_tags.append((23, "TORSO", "Body — POOR ALIGNMENT"))
@@ -173,47 +164,61 @@ class VideoProcessorClass(VideoProcessorBase):
                 score -= 35
             status_line = f"HOLD {metrics.get('hold_seconds', 0)}s | HIP {metrics.get('hip_status', 'N/A')}"
         elif ex_type == "Mountain Climbers":
-            triplet = (23, 25, 27)
-            angle_val = metrics.get("knee_drive_angle")
+            triplets = [(23, 25, 27), (24, 26, 28)]
             if metrics.get("hip_status") in ("SAGGING", "PIKED UP"):
                 bad_joints.update((23, 24))
                 bad_tags.append((24, "HIP", f"Hips — {metrics.get('hip_status')}"))
                 score -= 30
             status_line = f"LEG {metrics.get('active_leg', 'N/A')} | HIP {metrics.get('hip_status', 'N/A')}"
 
-        return max(25, min(100, score)), bad_joints, bad_tags, triplet, angle_val, status_line
+        return max(25, min(100, score)), bad_joints, bad_tags, triplets, status_line
 
-    def _draw_joint_arc(self, img, landmarks, triplet, angle_val, is_bad):
-        """Draw a translucent angle arc and degree pill at the primary tracked joint."""
+    def _draw_joint_arcs(self, img, landmarks, triplets, bad_joints):
+        """Draw translucent angle arcs and live degree labels on both Left and Right tracked joints."""
         h, w = img.shape[:2]
-        a_idx, b_idx, c_idx = triplet
-        pa, pb, pc = landmarks[a_idx], landmarks[b_idx], landmarks[c_idx]
-        if pa.visibility <= 0.6 or pb.visibility <= 0.6 or pc.visibility <= 0.6:
+        bad_joints = bad_joints or set()
+        visible_arcs = []
+
+        for a_idx, b_idx, c_idx in triplets:
+            pa, pb, pc = landmarks[a_idx], landmarks[b_idx], landmarks[c_idx]
+            if pa.visibility <= 0.6 or pb.visibility <= 0.6 or pc.visibility <= 0.6:
+                continue
+
+            ax, ay = int(pa.x * w), int(pa.y * h)
+            bx, by = int(pb.x * w), int(pb.y * h)
+            cx, cy = int(pc.x * w), int(pc.y * h)
+
+            ang1 = np.degrees(np.arctan2(ay - by, ax - bx))
+            ang2 = np.degrees(np.arctan2(cy - by, cx - bx))
+            diff = (ang2 - ang1 + 360) % 360
+            if diff > 180:
+                ang1, ang2 = ang2, ang1 + 360
+                interior_deg = int(round(360 - diff))
+            else:
+                interior_deg = int(round(diff))
+
+            is_side_bad = (a_idx in bad_joints) or (b_idx in bad_joints) or (c_idx in bad_joints)
+            arc_color = (45, 165, 255) if is_side_bad else (90, 230, 140)
+            visible_arcs.append((bx, by, ang1, ang2, interior_deg, arc_color))
+
+        if not visible_arcs:
             return
 
-        ax, ay = int(pa.x * w), int(pa.y * h)
-        bx, by = int(pb.x * w), int(pb.y * h)
-        cx, cy = int(pc.x * w), int(pc.y * h)
-
-        ang1 = np.degrees(np.arctan2(ay - by, ax - bx))
-        ang2 = np.degrees(np.arctan2(cy - by, cx - bx))
-        diff = (ang2 - ang1 + 360) % 360
-        if diff > 180:
-            ang1, ang2 = ang2, ang1 + 360
-
-        arc_color = (45, 165, 255) if is_bad else (90, 230, 140)
         overlay = img.copy()
-        cv2.ellipse(overlay, (bx, by), (34, 34), 0, ang1, ang2, arc_color, -1, cv2.LINE_AA)
+        for bx, by, ang1, ang2, _, arc_color in visible_arcs:
+            cv2.ellipse(overlay, (bx, by), (34, 34), 0, ang1, ang2, arc_color, -1, cv2.LINE_AA)
         cv2.addWeighted(overlay, 0.24, img, 0.76, 0, img)
-        cv2.ellipse(img, (bx, by), (34, 34), 0, ang1, ang2, arc_color, 3, cv2.LINE_AA)
 
-        if isinstance(angle_val, (int, float)) and angle_val > 0:
+        for bx, by, ang1, ang2, interior_deg, arc_color in visible_arcs:
+            cv2.ellipse(img, (bx, by), (34, 34), 0, ang1, ang2, arc_color, 3, cv2.LINE_AA)
+            label_x = max(10, min(w - 75, bx + 14))
+            label_y = max(24, min(h - 14, by - 14))
             cv2.putText(
                 img,
-                f"{int(angle_val)}deg",
-                (bx + 14, by - 14),
+                f"{interior_deg}deg",
+                (label_x, label_y),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.65,
+                0.62,
                 arc_color,
                 2,
                 cv2.LINE_AA,
@@ -436,12 +441,12 @@ class VideoProcessorClass(VideoProcessorBase):
                 metrics = detector.process(landmarks)
 
                 metrics["pose_detected"] = True
-                form_score, bad_joints, bad_tags, triplet, angle_val, status_line = self._evaluate_form(metrics, ex_type)
+                form_score, bad_joints, bad_tags, triplets, status_line = self._evaluate_form(metrics, ex_type)
                 metrics["form_score"] = form_score
                 metrics["bad_landmarks"] = [detail for _, _, detail in bad_tags]
 
                 self._draw_skeleton(image, landmarks, bad_joints=bad_joints)
-                self._draw_joint_arc(image, landmarks, triplet, angle_val, bool(bad_joints))
+                self._draw_joint_arcs(image, landmarks, triplets, bad_joints)
                 self._draw_pro_hud(image, ex_type, metrics, form_score, status_line)
                 self._draw_visual_landmark_alerts(image, landmarks, bad_tags)
 
