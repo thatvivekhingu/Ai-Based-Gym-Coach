@@ -437,7 +437,7 @@ def show_landing():
                 const heightVal = guestHeight ? parseFloat(guestHeight.value) : NaN;
                 const weightVal = guestWeight ? parseFloat(guestWeight.value) : NaN;
                 const phoneVal = (guestPhone ? guestPhone.value : "").trim();
-                const phoneDigits = phoneVal.replace(/\D/g, "");
+                const phoneDigits = phoneVal.replace(/[^0-9]/g, "");
 
                 function showGuestErr(msg, focusEl) {
                     if (guestErr) {
