@@ -406,15 +406,28 @@ def _render_workout_studio() -> None:
     with col_cam:
         with st.container(border=True):
             st.markdown(f"#### 📹 Live Camera — {exercise}")
-            context = webrtc_streamer(
-                key="exercise-analysis",
-                mode=WebRtcMode.SENDRECV,
-                video_processor_factory=VideoProcessorClass,
-                rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
-                media_stream_constraints={"video": True, "audio": False},
-                async_processing=True,
-            )
-            sync_metrics_update(context)
+            context = None
+            try:
+                context = webrtc_streamer(
+                    key="exercise-analysis",
+                    mode=WebRtcMode.SENDRECV,
+                    video_processor_factory=VideoProcessorClass,
+                    rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
+                    media_stream_constraints={"video": True, "audio": False},
+                    async_processing=True,
+                )
+            except Exception as webrtc_err:
+                pyarrow_diag = ""
+                try:
+                    import pyarrow  # noqa: F401
+                except Exception as pa_err:
+                    pyarrow_diag = f" (pyarrow check: {pa_err})"
+                st.error(
+                    f"Camera component failed to initialize: {webrtc_err}{pyarrow_diag}. "
+                    "If you just deployed on Streamlit Cloud, open **Manage app → Reboot app** so updated dependencies finish installing."
+                )
+            if context is not None:
+                sync_metrics_update(context)
             inject_webrtc_styles()
 
     with col_stats:
@@ -445,7 +458,7 @@ def _render_workout_studio() -> None:
         if st.button("⏹ End Workout / End Session", type="primary", use_container_width=True, key="main_end_session_btn"):
             _end_workout(exercise)
 
-    if context.state.playing:
+    if context is not None and context.state.playing:
         time.sleep(0.25)
         st.rerun()
 
