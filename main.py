@@ -467,49 +467,55 @@ def _render_workout_studio() -> None:
             live_sets_done = st.session_state.get("sets_completed", 0)
 
             with st.container(border=True):
-                st.markdown("#### 📊 Set & Rep Progress")
-                m1, m2, m3 = st.columns(3)
-                m1.metric("Total Reps", f"{live_reps}")
-                m2.metric("Set Reps", f"{live_set_reps}/{reps_per_set}")
-                m3.metric("Sets", f"{live_sets_done}/{target_sets}")
+                st.markdown(
+                    f'<div class="studio-panel-head">'
+                    f'<span class="studio-panel-title">⚡ Live Studio Telemetry</span>'
+                    f'<span class="studio-plan-pill">{exercise} • {target_sets}×{reps_per_set}</span>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
 
-                rep_pct = min(1.0, live_set_reps / reps_per_set)
-                set_pct = min(1.0, live_sets_done / target_sets)
+                clean_reps = int(st.session_state.get("clean_reps", 0) or 0)
+                bad_reps = int(st.session_state.get("bad_reps", 0) or 0)
+                tempo_txt = st.session_state.get("tempo_status", "CONTROLLED")
+                tempo_cls = "bad" if tempo_txt == "TOO FAST" else "good"
 
-                st.caption(f"Current Set Progress ({int(rep_pct * 100)}%)")
-                st.progress(rep_pct)
+                st.markdown(
+                    f'<div class="studio-stat-grid">'
+                    f'<div class="studio-stat-tile"><div class="studio-stat-label">Total Reps</div><div class="studio-stat-val accent">{live_reps}</div></div>'
+                    f'<div class="studio-stat-tile"><div class="studio-stat-label">Set Reps</div><div class="studio-stat-val">{live_set_reps}/{reps_per_set}</div></div>'
+                    f'<div class="studio-stat-tile"><div class="studio-stat-label">Sets Done</div><div class="studio-stat-val">{live_sets_done}/{target_sets}</div></div>'
+                    f'<div class="studio-stat-tile"><div class="studio-stat-label">Clean Reps</div><div class="studio-stat-val good">{clean_reps}</div></div>'
+                    f'<div class="studio-stat-tile"><div class="studio-stat-label">Form-Break</div><div class="studio-stat-val bad">{bad_reps}</div></div>'
+                    f'<div class="studio-stat-tile"><div class="studio-stat-label">Tempo</div><div class="studio-stat-val {tempo_cls}" style="font-size:0.95rem;">{tempo_txt}</div></div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
 
-                st.caption(f"Overall Workout Progress ({int(set_pct * 100)}%)")
-                st.progress(set_pct)
+                rep_pct = int(min(1.0, live_set_reps / reps_per_set) * 100)
+                set_pct = int(min(1.0, live_sets_done / target_sets) * 100)
+                live_form = max(0, min(100, int(st.session_state.get("live_form_score", 100))))
+                form_cls = "green" if live_form >= 80 else "warn"
 
-                live_form = int(st.session_state.get("live_form_score", 100))
-                st.caption(f"Live Form Accuracy ({live_form}%)")
-                st.progress(min(1.0, max(0.0, live_form / 100.0)))
+                st.markdown(
+                    f'<div class="studio-bar-row"><div class="studio-bar-meta"><span>Current Set</span><span>{rep_pct}%</span></div><div class="studio-bar-track"><div class="studio-bar-fill" style="width:{rep_pct}%"></div></div></div>'
+                    f'<div class="studio-bar-row"><div class="studio-bar-meta"><span>Overall Workout</span><span>{set_pct}%</span></div><div class="studio-bar-track"><div class="studio-bar-fill cyan" style="width:{set_pct}%"></div></div></div>'
+                    f'<div class="studio-bar-row"><div class="studio-bar-meta"><span>Live Form Score</span><span>{live_form}%</span></div><div class="studio-bar-track"><div class="studio-bar-fill {form_cls}" style="width:{live_form}%"></div></div></div>',
+                    unsafe_allow_html=True,
+                )
 
-                q1, q2, q3 = st.columns(3)
-                q1.metric("Clean Reps", f"{int(st.session_state.get('clean_reps', 0) or 0)}")
-                q2.metric("Form-Break", f"{int(st.session_state.get('bad_reps', 0) or 0)}")
-                q3.metric("Tempo", st.session_state.get("tempo_status", "CONTROLLED"))
-
-            with st.container(border=True):
-                st.markdown("#### 🎯 Live Landmark Monitor")
                 pose_ok = st.session_state.get("live_pose_detected", True)
                 bad_lms = st.session_state.get("bad_landmarks", [])
                 if not pose_ok:
-                    st.error("⚠️ **NO POSE LOCKED** — Step back so your full body landmarks are visible.")
+                    st.markdown('<div class="studio-landmark-pill bad">⚠️ NO POSE LOCKED — Step back so your full body is visible.</div>', unsafe_allow_html=True)
                 elif bad_lms:
-                    for item in bad_lms:
-                        st.error(f"🔴 **Wrong Landmark:** {item}")
+                    joined = "<br>".join(f"🔴 {item}" for item in bad_lms)
+                    st.markdown(f'<div class="studio-landmark-pill bad">{joined}</div>', unsafe_allow_html=True)
                 else:
-                    st.success("🟢 **All Tracked Landmarks Aligned** — Clean form!")
+                    st.markdown('<div class="studio-landmark-pill ok">🟢 All Tracked Landmarks Aligned — Clean form!</div>', unsafe_allow_html=True)
 
-            with st.container(border=True):
-                st.markdown("#### 📐 Form & Biomechanics")
+                st.markdown("##### 📐 Biomechanics")
                 _render_exercise_metrics(exercise)
-
-            with st.container(border=True):
-                st.markdown("#### ⚡ Live Summary")
-                st.caption(f"**Active Exercise:** {exercise} &nbsp;|&nbsp; **Plan:** {target_sets} Sets × {reps_per_set} Reps")
 
         _live_stats_panel()
 
@@ -521,7 +527,14 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) 
     """Render a clean exercise option card with pose-tracked video and Start button."""
     guide = EXERCISE_GUIDE.get(ex_name, {})
     with st.container(border=True):
-        st.markdown(f"#### 🎯 {ex_name}")
+        focus_short = (guide.get("focus", "Full Body").split("&")[0].split(",")[0]).strip()
+        st.markdown(
+            f'<div class="ex-card-header">'
+            f'<span class="ex-card-title">🎯 {ex_name}</span>'
+            f'<span class="ex-muscle-tag">{focus_short}</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
         vid_rel = guide.get("video", "")
         if vid_rel and Path(vid_rel).exists():
@@ -775,23 +788,39 @@ def _render_pre_workout_dashboard() -> None:
     st.caption("Set your target volume, preview the pose-tracked form demo, and tap Start.")
 
     with st.container(border=True):
-        st.markdown('<span class="tip-pill">SESSION TARGET</span>', unsafe_allow_html=True)
-        c_sets, c_reps = st.columns(2)
+        st.markdown('<span class="tip-pill">SESSION TARGET & FILTER</span>', unsafe_allow_html=True)
+        c_sets, c_reps, c_cat = st.columns([1, 1, 2], vertical_alignment="bottom")
         with c_sets:
             selected_sets = st.number_input("Sets", min_value=1, max_value=50, key="plan_sets", step=1)
         with c_reps:
             selected_reps = st.number_input("Reps per Set", min_value=1, max_value=50, key="plan_reps", step=1)
+        with c_cat:
+            cat_choice = st.segmented_control(
+                "Muscle Focus",
+                ["All", "Upper Body", "Lower Body", "Core & Cardio"],
+                default="All",
+                key="exercise_filter_cat",
+            ) or "All"
+
+    category_map = {
+        "Upper Body": {"Push-ups", "Biceps Curls (Dumbbell)", "Shoulder Press", "Pull-ups / Chin-ups", "Tricep Dips"},
+        "Lower Body": {"Squats", "Lunges"},
+        "Core & Cardio": {"Jumping Jacks", "Plank Hold", "Mountain Climbers"},
+    }
+    visible_exercises = (
+        EXERCISE_OPTIONS if cat_choice == "All" else [ex for ex in EXERCISE_OPTIONS if ex in category_map.get(cat_choice, set())]
+    )
 
     st.markdown("")
 
     # Responsive 2-column grid on desktop, stacks cleanly to 1-column on mobile
-    for idx in range(0, len(EXERCISE_OPTIONS), 2):
+    for idx in range(0, len(visible_exercises), 2):
         cols = st.columns(2, gap="large")
         with cols[0]:
-            _render_exercise_card(EXERCISE_OPTIONS[idx], selected_sets, selected_reps)
-        if idx + 1 < len(EXERCISE_OPTIONS):
+            _render_exercise_card(visible_exercises[idx], selected_sets, selected_reps)
+        if idx + 1 < len(visible_exercises):
             with cols[1]:
-                _render_exercise_card(EXERCISE_OPTIONS[idx + 1], selected_sets, selected_reps)
+                _render_exercise_card(visible_exercises[idx + 1], selected_sets, selected_reps)
 
     components.html(
         """
