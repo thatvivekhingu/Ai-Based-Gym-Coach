@@ -732,6 +732,10 @@ def main(view: str = "workout"):
     if st.session_state.get("audio_to_play"):
         from services.coaching.voice_pipeline import autoplay_audio
         autoplay_audio(st.session_state.audio_to_play)
+        st.session_state.audio_to_play = None
+
+    if st.session_state.get("active_form_issue"):
+        st.warning(f"⚠️ **Form / Situation Alert:** {st.session_state.active_form_issue}")
 
     if st.session_state.get("coach_feedback"):
         st.markdown(

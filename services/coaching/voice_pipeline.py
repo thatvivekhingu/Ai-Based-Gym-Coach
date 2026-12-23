@@ -18,12 +18,14 @@ class VoicePipeline:
         if exercise == "Squats":
             depth = metrics.get("depth_status", "")
             back_angle = metrics.get("back_angle", 180)
-            
+            knee_angle = metrics.get("knee_angle")
+
             if depth == "TOO HIGH":
-                return "The user's squat is not deep enough — knees are not bending sufficiently."
+                angle_txt = f" (knee angle {int(knee_angle)}°)" if isinstance(knee_angle, (int, float)) else ""
+                return f"Knees / Squat Depth{angle_txt}: Squat is too shallow — bend your knees and drop your hips lower."
 
             if isinstance(back_angle, (int, float)) and back_angle < 130:
-                return "The user is leaning too far forward during the squat."
+                return f"Lower Back Posture (back angle {int(back_angle)}°): Leaning too far forward — keep your chest lifted."
 
         elif exercise == "Push-ups":
             alignment = metrics.get("body_alignment", "")
@@ -100,29 +102,34 @@ class VoicePipeline:
 
         now = time.time()
 
-        is_major_issue = event in ["workout_started", "set_completed", "workout_completed"]
+        is_silent_milestone = event in ["workout_started", "set_completed", "workout_completed"]
+        is_inactivity = event in ["no_pose_detected", "no_exercise_performed"]
 
-        if not is_major_issue:
+        if not is_silent_milestone:
             if not issue:
                 return None
-            
+
             if now - self.last_spoken_at < 5:
                 return None
-            
+
         try:
             text = self.llm.give_feedback(event, issue)
         except Exception as exc:
             logger.warning("Groq LLM feedback failed (%s): %s", type(exc).__name__, exc)
+            if not issue:
+                return None
+            text = issue
+
+        voice = None
+        if not is_silent_milestone and (is_inactivity or issue):
+            try:
+                voice = self.tts.speak(text)
+            except Exception as exc:
+                logger.warning("TTS synthesis failed (%s): %s", type(exc).__name__, exc)
+                voice = None
+
+        if not is_silent_milestone:
             self.last_spoken_at = now
-            return None
-
-        try:
-            voice = self.tts.speak(text)
-        except Exception as exc:
-            logger.warning("TTS synthesis failed (%s): %s", type(exc).__name__, exc)
-            voice = None
-
-        self.last_spoken_at = now
 
         return voice, text
     

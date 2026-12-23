@@ -92,24 +92,52 @@ def sync_metrics_update(context):
             if result:
                 st.session_state.audio_to_play, st.session_state.coach_feedback = result
                 
-    pose_detected = latest_metrics.get("pose_detected", True)
-    
-    if not pose_detected and st.session_state.get("voice_pipeline"):
-        result = st.session_state.voice_pipeline.process_event(
-            event="no_pose_detected",
-            exercise=exercise,
-            metrics={"issue": "No pose detected! Please step into the camera frame."},
-        )
-    
-        if result:
-            st.session_state.audio_to_play, st.session_state.coach_feedback = result
+    now_ts = time.time()
+    if st.session_state.get("_activity_exercise") != exercise:
+        st.session_state._activity_exercise = exercise
+        st.session_state._last_activity_reps = reps
+        st.session_state._last_activity_at = now_ts
+    elif reps != st.session_state.get("_last_activity_reps", 0):
+        st.session_state._last_activity_reps = reps
+        st.session_state._last_activity_at = now_ts
 
-    if st.session_state.get("voice_pipeline"):
-        result = st.session_state.voice_pipeline.process_event(
-            event="ongoing_form_check",
-            exercise=exercise,
-            metrics=latest_metrics,
-        )
-        
-        if result:
-            st.session_state.audio_to_play, st.session_state.coach_feedback = result
+    pose_detected = latest_metrics.get("pose_detected", True)
+    pipeline = st.session_state.get("voice_pipeline")
+
+    if not pose_detected:
+        msg = "Camera / Framing: No person detected — step into the camera frame to start your exercise."
+        st.session_state.active_form_issue = msg
+        if pipeline:
+            result = pipeline.process_event(
+                event="no_pose_detected",
+                exercise=exercise,
+                metrics={"issue": msg},
+            )
+            if result:
+                st.session_state.audio_to_play, st.session_state.coach_feedback = result
+        return
+
+    if pipeline:
+        form_issue = pipeline._find_form_issue(exercise, latest_metrics)
+        st.session_state.active_form_issue = form_issue
+
+        if form_issue:
+            result = pipeline.process_event(
+                event="ongoing_form_check",
+                exercise=exercise,
+                metrics=latest_metrics,
+            )
+            if result:
+                st.session_state.audio_to_play, st.session_state.coach_feedback = result
+                st.session_state._last_activity_at = now_ts
+        elif now_ts - st.session_state.get("_last_activity_at", now_ts) >= 10:
+            idle_msg = f"No Exercise Performed: No {exercise} movement detected — perform a rep to continue."
+            st.session_state.active_form_issue = idle_msg
+            result = pipeline.process_event(
+                event="no_exercise_performed",
+                exercise=exercise,
+                metrics={"issue": idle_msg},
+            )
+            if result:
+                st.session_state.audio_to_play, st.session_state.coach_feedback = result
+                st.session_state._last_activity_at = now_ts
