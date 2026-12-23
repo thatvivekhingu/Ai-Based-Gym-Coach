@@ -1794,3 +1794,97 @@ img {
         font-size: 15px;
     }
 }
+
+/* ── GUEST ATHLETE MODAL ── */
+.guest-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(6, 6, 8, 0.84);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 96px 16px 24px;
+}
+
+.guest-modal-card {
+    width: 100%;
+    max-width: 440px;
+    background: #141416;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85);
+    text-align: left;
+}
+
+.guest-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.guest-modal-head h3 {
+    font-family: var(--font-display);
+    font-size: 22px;
+    color: #fff;
+    margin: 0;
+}
+
+.guest-modal-close {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #ccc;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.guest-modal-sub {
+    font-size: 13px;
+    color: #9ca3af;
+    margin-bottom: 16px;
+}
+
+.guest-modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.guest-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.guest-field-full {
+    grid-column: 1 / -1;
+}
+
+.guest-field input {
+    background: #0c0c0e;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+}
+
+.guest-field input:focus {
+    border-color: #f5a623;
+}
+
+.guest-modal-actions {
+    margin-top: 18px;
+}

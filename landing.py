@@ -193,10 +193,13 @@ def show_landing():
         st.query_params["page"] = "workout"
         st.rerun()
 
+    import json as _json
+
     # Hidden native Streamlit form bridge for landing-page authentication -> direct workout navigation
     with st.form("landing_auth_form"):
         st.text_input("AUTH_USER", key="landing_auth_user", label_visibility="collapsed")
         st.text_input("AUTH_GOAL", key="landing_auth_goal", label_visibility="collapsed")
+        st.text_input("AUTH_META", key="landing_auth_meta", label_visibility="collapsed")
         submitted = st.form_submit_button("START_WORKOUT_TRIGGER")
 
     if st.button("GOOGLE_LOGIN_TRIGGER", key="google_login_btn"):
@@ -217,30 +220,56 @@ def show_landing():
         st.session_state.pop("stay_on_home", None)
         clean_user = st.session_state.get("landing_auth_user", "").strip()
         goal = st.session_state.get("landing_auth_goal", "").strip() or "💪 Muscle Building"
-        if google_logged_in:
+        raw_meta = st.session_state.get("landing_auth_meta", "").strip()
+        meta = {}
+        if raw_meta:
+            try:
+                meta = _json.loads(raw_meta) or {}
+            except Exception:
+                meta = {}
+
+        if google_logged_in and not clean_user:
             st.session_state["workout_goal"] = goal
             st.session_state["workout_started"] = False
+            st.session_state["scroll_to_top_once"] = True
             st.query_params["page"] = "workout"
             st.rerun()
-        elif clean_user:
-            user = get_or_create_user(clean_user)
-            legacy_id = f"user_{clean_user.lower().replace(' ', '_')}"
+        else:
+            effective_user = clean_user or str(meta.get("name") or "").strip() or "Guest"
+            user = get_or_create_user(effective_user)
+            legacy_id = f"user_{effective_user.lower().replace(' ', '_')}"
             migrate_legacy_user_id(legacy_id, user["id"])
 
-            st.session_state["username"] = clean_user
+            st.session_state["username"] = effective_user
             st.session_state["user_id"] = int(user["id"])
-            st.session_state["auth_provider"] = "guest"
+            st.session_state["auth_provider"] = "google" if google_logged_in else "guest"
             st.session_state["workout_goal"] = goal
             prof = get_user_profile(int(user["id"]))
+            try:
+                age_val = int(meta.get("age") or prof["age"])
+            except Exception:
+                age_val = prof["age"]
+            try:
+                weight_val = float(meta.get("weight_kg") or prof["weight_kg"])
+            except Exception:
+                weight_val = prof["weight_kg"]
+            try:
+                height_val = float(meta.get("height_cm") or prof["height_cm"])
+            except Exception:
+                height_val = prof["height_cm"]
+            phone_val = str(meta.get("phone") or prof.get("phone", "")).strip()
+
             upsert_user_profile(
                 int(user["id"]),
                 goal,
-                prof["age"],
-                prof["weight_kg"],
-                prof["height_cm"],
+                age_val,
+                weight_val,
+                height_val,
                 prof["daily_rep_goal"],
+                phone=phone_val,
             )
             st.session_state["workout_started"] = False
+            st.session_state["scroll_to_top_once"] = True
             st.query_params["page"] = "workout"
             st.rerun()
 
@@ -311,13 +340,14 @@ def show_landing():
             el.blur();
         }
 
-        function submitLandingAuth(forcedUsername) {
+        function submitLandingAuth(forcedUsername, metaObj) {
             const userInput = document.getElementById("hero-username");
             const goalSelect = document.getElementById("hero-goal");
             const errBox = document.getElementById("hero-auth-error");
 
             const username = (forcedUsername || (userInput ? userInput.value : "") || "Guest").trim();
             const goal = goalSelect ? goalSelect.value : "💪 Muscle Building";
+            const metaJson = metaObj ? JSON.stringify(metaObj) : "";
 
             if (errBox) errBox.style.display = "none";
 
@@ -325,6 +355,7 @@ def show_landing():
                 const parentDoc = window.parent.document;
                 const stUser = parentDoc.querySelector('.st-key-landing_auth_user input') || parentDoc.querySelector('input[aria-label="AUTH_USER"]');
                 const stGoal = parentDoc.querySelector('.st-key-landing_auth_goal input') || parentDoc.querySelector('input[aria-label="AUTH_GOAL"]');
+                const stMeta = parentDoc.querySelector('.st-key-landing_auth_meta input') || parentDoc.querySelector('input[aria-label="AUTH_META"]');
                 const trigger = Array.from(parentDoc.querySelectorAll("button"))
                     .find(function (btn) {
                         return btn.innerText && btn.innerText.includes("START_WORKOUT_TRIGGER");
@@ -333,13 +364,14 @@ def show_landing():
                 if (stUser && stGoal && trigger) {
                     setReactInputValue(stUser, username);
                     setReactInputValue(stGoal, goal);
+                    if (stMeta) setReactInputValue(stMeta, metaJson);
                     setTimeout(function () {
                         parentDoc.querySelectorAll("*").forEach(function (el) {
                             if (el.scrollTop && el.scrollTop > 0) el.scrollTop = 0;
                         });
                         window.parent.scrollTo(0, 0);
                         trigger.click();
-                    }, 150);
+                    }, 280);
                 }
             } catch (err) {
                 console.error(err);
@@ -350,15 +382,74 @@ def show_landing():
         if (ctaBtn) {
             ctaBtn.addEventListener("click", function (e) {
                 e.preventDefault();
+                ctaBtn.disabled = true;
+                ctaBtn.textContent = "OPENING EXERCISES...";
                 submitLandingAuth();
             });
         }
 
+        const guestModal = document.getElementById("guest-modal");
         const guestBtn = document.getElementById("guest-login-btn");
-        if (guestBtn) {
+        const guestClose = document.getElementById("guest-modal-close");
+        const guestSubmit = document.getElementById("guest-modal-submit");
+        const guestName = document.getElementById("guest-name");
+        const guestAge = document.getElementById("guest-age");
+        const guestHeight = document.getElementById("guest-height");
+        const guestWeight = document.getElementById("guest-weight");
+        const guestPhone = document.getElementById("guest-phone");
+        const guestErr = document.getElementById("guest-modal-error");
+
+        if (guestBtn && guestModal) {
             guestBtn.addEventListener("click", function (e) {
                 e.preventDefault();
-                submitLandingAuth("Guest");
+                const heroUser = document.getElementById("hero-username");
+                if (guestName && heroUser && heroUser.value.trim() && !guestName.value.trim()) {
+                    guestName.value = heroUser.value.trim();
+                }
+                if (guestErr) guestErr.style.display = "none";
+                guestModal.style.display = "flex";
+                if (guestName) guestName.focus();
+            });
+        }
+
+        if (guestClose && guestModal) {
+            guestClose.addEventListener("click", function () {
+                guestModal.style.display = "none";
+            });
+        }
+
+        if (guestModal) {
+            guestModal.addEventListener("click", function (e) {
+                if (e.target === guestModal) guestModal.style.display = "none";
+            });
+        }
+
+        if (guestSubmit) {
+            guestSubmit.addEventListener("click", function () {
+                const nameVal = (guestName ? guestName.value : "").trim();
+                const ageVal = guestAge ? parseInt(guestAge.value, 10) : 22;
+                const heightVal = guestHeight ? parseFloat(guestHeight.value) : 172;
+                const weightVal = guestWeight ? parseFloat(guestWeight.value) : 70;
+                const phoneVal = (guestPhone ? guestPhone.value : "").trim();
+
+                if (!nameVal) {
+                    if (guestErr) {
+                        guestErr.textContent = "Please enter your name to continue.";
+                        guestErr.style.display = "block";
+                    }
+                    if (guestName) guestName.focus();
+                    return;
+                }
+
+                guestSubmit.disabled = true;
+                guestSubmit.textContent = "OPENING EXERCISES...";
+                submitLandingAuth(nameVal, {
+                    name: nameVal,
+                    age: Number.isFinite(ageVal) ? ageVal : 22,
+                    height_cm: Number.isFinite(heightVal) ? heightVal : 172,
+                    weight_kg: Number.isFinite(weightVal) ? weightVal : 70,
+                    phone: phoneVal
+                });
             });
         }
 

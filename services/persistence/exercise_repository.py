@@ -53,10 +53,14 @@ def init_db() -> None:
                 weight_kg      REAL    NOT NULL DEFAULT 70.0,
                 height_cm      REAL    NOT NULL DEFAULT 172.0,
                 daily_rep_goal INTEGER NOT NULL DEFAULT 50,
+                phone          TEXT    NOT NULL DEFAULT '',
                 updated_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(user_profiles)").fetchall()}
+        if "phone" not in cols:
+            conn.execute("ALTER TABLE user_profiles ADD COLUMN phone TEXT NOT NULL DEFAULT ''")
     _DB_INITIALIZED = True
 
 
@@ -135,7 +139,7 @@ def get_user_profile(user_id: int) -> dict:
     """Fetch saved athlete profile settings or return sensible defaults."""
     conn = _get_connection()
     row = conn.execute(
-        "SELECT fitness_goal, age, weight_kg, height_cm, daily_rep_goal FROM user_profiles WHERE user_id = ?",
+        "SELECT fitness_goal, age, weight_kg, height_cm, daily_rep_goal, phone FROM user_profiles WHERE user_id = ?",
         (int(user_id),),
     ).fetchone()
     if row:
@@ -146,6 +150,7 @@ def get_user_profile(user_id: int) -> dict:
         "weight_kg": 70.0,
         "height_cm": 172.0,
         "daily_rep_goal": 50,
+        "phone": "",
     }
 
 
@@ -156,21 +161,23 @@ def upsert_user_profile(
     weight_kg: float,
     height_cm: float,
     daily_rep_goal: int,
+    phone: str = "",
 ) -> None:
     """Insert or update athlete profile settings in SQLite."""
     conn = _get_connection()
     with conn:
         conn.execute(
             """
-            INSERT INTO user_profiles (user_id, fitness_goal, age, weight_kg, height_cm, daily_rep_goal, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            INSERT INTO user_profiles (user_id, fitness_goal, age, weight_kg, height_cm, daily_rep_goal, phone, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ON CONFLICT(user_id) DO UPDATE SET
                 fitness_goal   = excluded.fitness_goal,
                 age            = excluded.age,
                 weight_kg      = excluded.weight_kg,
                 height_cm      = excluded.height_cm,
                 daily_rep_goal = excluded.daily_rep_goal,
+                phone          = CASE WHEN excluded.phone != '' THEN excluded.phone ELSE user_profiles.phone END,
                 updated_at     = CURRENT_TIMESTAMP
             """,
-            (int(user_id), fitness_goal, int(age), float(weight_kg), float(height_cm), int(daily_rep_goal)),
+            (int(user_id), fitness_goal, int(age), float(weight_kg), float(height_cm), int(daily_rep_goal), str(phone or "")),
         )
