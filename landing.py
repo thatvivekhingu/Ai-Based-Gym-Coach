@@ -407,8 +407,16 @@ def show_landing():
                     guestName.value = heroUser.value.trim();
                 }
                 if (guestErr) guestErr.style.display = "none";
+                try {
+                    const frameRect = window.frameElement ? window.frameElement.getBoundingClientRect() : { top: 0 };
+                    const viewportTop = Math.max(0, -frameRect.top);
+                    const viewportH = (window.parent && window.parent.innerHeight) || window.innerHeight || 760;
+                    const cardH = 440;
+                    const topPad = Math.max(24, Math.round(viewportTop + Math.max(20, (viewportH - cardH) / 2)));
+                    guestModal.style.paddingTop = topPad + "px";
+                } catch (err) {}
                 guestModal.style.display = "flex";
-                if (guestName) guestName.focus();
+                if (guestName) guestName.focus({ preventScroll: true });
             });
         }
 
