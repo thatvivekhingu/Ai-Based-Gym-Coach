@@ -45,18 +45,30 @@ def _embed_media_assets(html: str, landing_dir_str: str, asset_sig: tuple = ()) 
     return html
 
 
-def is_google_auth_configured() -> bool:
-    """Return True if Streamlit [auth] secrets for Google OAuth are configured."""
+def _get_missing_google_auth_keys() -> list[str]:
+    """Return list of missing or invalid [auth] / [auth.google] Streamlit Secret keys."""
+    missing: list[str] = []
     try:
         auth_sec = st.secrets.get("auth", {})
         if not auth_sec:
-            return False
-        if "google" in auth_sec:
-            g = auth_sec["google"]
-            return bool(g.get("client_id") and g.get("client_secret"))
-        return bool(auth_sec.get("client_id") and auth_sec.get("client_secret"))
+            return ["[auth] section"]
+        redir = str(auth_sec.get("redirect_uri", "") or "").strip()
+        if not redir or not redir.endswith("/oauth2callback"):
+            missing.append("auth.redirect_uri (must end with /oauth2callback)")
+        if not str(auth_sec.get("cookie_secret", "") or "").strip():
+            missing.append("auth.cookie_secret")
+        provider_sec = auth_sec["google"] if "google" in auth_sec else auth_sec
+        for k in ("client_id", "client_secret", "server_metadata_url"):
+            if not str(provider_sec.get(k, "") or "").strip():
+                missing.append(f"auth.google.{k}" if "google" in auth_sec else f"auth.{k}")
     except Exception:
-        return False
+        return ["[auth] section"]
+    return missing
+
+
+def is_google_auth_configured() -> bool:
+    """Return True if all required Streamlit [auth] secrets for Google OAuth are configured."""
+    return len(_get_missing_google_auth_keys()) == 0
 
 
 def sync_google_user_to_session() -> bool:
@@ -195,10 +207,16 @@ def show_landing():
         submitted = st.form_submit_button("START_WORKOUT_TRIGGER")
 
     if st.button("GOOGLE_LOGIN_TRIGGER", key="google_login_btn"):
-        if google_configured:
-            _trigger_google_login()
+        missing_keys = _get_missing_google_auth_keys()
+        if not missing_keys:
+            try:
+                _trigger_google_login()
+            except Exception as auth_err:
+                st.error(f"Google Sign-In error: {auth_err}")
         else:
-            st.toast("Configure [auth] Google OAuth credentials in Streamlit Secrets first.", icon="⚠️")
+            st.error(
+                "Google Sign-In Secrets incomplete — missing: " + ", ".join(missing_keys)
+            )
 
     if st.button("GOOGLE_LOGOUT_TRIGGER", key="google_logout_btn"):
         was_google = st.session_state.get("auth_provider") == "google"
