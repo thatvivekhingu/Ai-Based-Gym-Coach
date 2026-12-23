@@ -472,6 +472,18 @@ def _render_workout_studio() -> None:
             st.progress(min(1.0, max(0.0, live_form / 100.0)))
 
         with st.container(border=True):
+            st.markdown("#### 🎯 Live Landmark Monitor")
+            pose_ok = st.session_state.get("live_pose_detected", True)
+            bad_lms = st.session_state.get("bad_landmarks", [])
+            if not pose_ok:
+                st.error("⚠️ **NO POSE LOCKED** — Step back so your full body landmarks are visible.")
+            elif bad_lms:
+                for item in bad_lms:
+                    st.error(f"🔴 **Wrong Landmark:** {item}")
+            else:
+                st.success("🟢 **All Tracked Landmarks Aligned** — Clean form!")
+
+        with st.container(border=True):
             st.markdown("#### 📐 Form & Biomechanics")
             _render_exercise_metrics(exercise)
 

@@ -72,8 +72,9 @@ class VideoProcessorClass(VideoProcessorBase):
             return self._exercise_type
         
     def _evaluate_form(self, metrics, ex_type):
-        """Return (form_score_pct, bad_joint_indices, primary_triplet, primary_angle_val, status_line)."""
+        """Return (form_score_pct, bad_joint_indices, bad_landmark_tags, primary_triplet, primary_angle_val, status_line)."""
         bad_joints = set()
+        bad_tags = []  # list of (landmark_idx, label, detail)
         score = 100
         triplet = (23, 25, 27)
         angle_val = None
@@ -84,9 +85,11 @@ class VideoProcessorClass(VideoProcessorBase):
             angle_val = metrics.get("knee_angle")
             if metrics.get("depth_status") == "TOO HIGH":
                 bad_joints.update((25, 26))
+                bad_tags.append((25, "KNEE", f"Knee {metrics.get('knee_angle', 0)}deg — TOO HIGH"))
                 score -= 30
             if isinstance(metrics.get("back_angle"), (int, float)) and metrics["back_angle"] < 130:
                 bad_joints.update((11, 12, 23, 24))
+                bad_tags.append((23, "BACK/HIP", f"Back {int(metrics['back_angle'])}deg — FORWARD LEAN"))
                 score -= 25
             status_line = f"KNEE {metrics.get('knee_angle', 0)}deg | {metrics.get('depth_status', 'N/A')}"
         elif ex_type == "Push-ups":
@@ -94,9 +97,11 @@ class VideoProcessorClass(VideoProcessorBase):
             angle_val = metrics.get("elbow_angle")
             if metrics.get("body_alignment") == "Poor Form":
                 bad_joints.update((23, 24))
+                bad_tags.append((23, "TORSO", "Body alignment — POOR FORM"))
                 score -= 25
             if metrics.get("hip_status") in ("SAGGING", "PIKED UP"):
                 bad_joints.update((23, 24))
+                bad_tags.append((24, "HIP", f"Hips — {metrics.get('hip_status')}"))
                 score -= 30
             status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | HIP {metrics.get('hip_status', 'N/A')}"
         elif ex_type == "Biceps Curls (Dumbbell)":
@@ -104,9 +109,11 @@ class VideoProcessorClass(VideoProcessorBase):
             angle_val = metrics.get("elbow_angle")
             if metrics.get("swing_status") == "SWINGING":
                 bad_joints.update((11, 12, 23, 24))
+                bad_tags.append((23, "TORSO", "Torso — SWINGING"))
                 score -= 30
             if metrics.get("shoulder_status") == "ELBOW DRIFTING":
                 bad_joints.update((13, 14))
+                bad_tags.append((13, "ELBOW", "Elbow — DRIFTING"))
                 score -= 25
             status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('swing_status', 'N/A')}"
         elif ex_type == "Shoulder Press":
@@ -115,9 +122,11 @@ class VideoProcessorClass(VideoProcessorBase):
             arch = metrics.get("back_arch_status", "")
             if arch == "Excessive Arch":
                 bad_joints.update((23, 24))
+                bad_tags.append((23, "LOWER BACK", "Lower Back — EXCESSIVE ARCH"))
                 score -= 35
             elif arch == "Slight Arch":
                 bad_joints.update((23, 24))
+                bad_tags.append((23, "LOWER BACK", "Lower Back — SLIGHT ARCH"))
                 score -= 15
             status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('extension_status', 'N/A')}"
         elif ex_type == "Lunges":
@@ -125,6 +134,7 @@ class VideoProcessorClass(VideoProcessorBase):
             angle_val = metrics.get("front_knee_angle")
             if metrics.get("balance_status") == "OFF BALANCE":
                 bad_joints.update((25, 26))
+                bad_tags.append((25, "FRONT KNEE", f"Knee {metrics.get('front_knee_angle', 0)}deg — OFF BALANCE"))
                 score -= 35
             status_line = f"KNEE {metrics.get('front_knee_angle', 0)}deg | {metrics.get('balance_status', 'N/A')}"
         elif ex_type == "Jumping Jacks":
@@ -132,6 +142,7 @@ class VideoProcessorClass(VideoProcessorBase):
             angle_val = metrics.get("arm_angle")
             if metrics.get("jack_form") in ("ARMS LOW", "FEET NARROW"):
                 bad_joints.update((11, 12, 15, 16))
+                bad_tags.append((15, "ARMS/STANCE", f"Form — {metrics.get('jack_form')}"))
                 score -= 25
             status_line = f"ARM {metrics.get('arm_angle', 0)}deg | {metrics.get('jack_form', 'N/A')}"
         elif ex_type == "Pull-ups / Chin-ups":
@@ -139,6 +150,7 @@ class VideoProcessorClass(VideoProcessorBase):
             angle_val = metrics.get("elbow_angle")
             if metrics.get("kip_status") == "KIPPING":
                 bad_joints.update((23, 24, 27, 28))
+                bad_tags.append((23, "HIP/LEGS", "Legs — KIPPING"))
                 score -= 30
             status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('kip_status', 'N/A')}"
         elif ex_type == "Tricep Dips":
@@ -146,15 +158,18 @@ class VideoProcessorClass(VideoProcessorBase):
             angle_val = metrics.get("elbow_angle")
             if metrics.get("lean_status") == "EXCESSIVE LEAN":
                 bad_joints.update((11, 12))
+                bad_tags.append((11, "SHOULDER/TORSO", "Torso — EXCESSIVE LEAN"))
                 score -= 30
             status_line = f"ELBOW {metrics.get('elbow_angle', 0)}deg | {metrics.get('dip_depth', 'N/A')}"
         elif ex_type == "Plank Hold":
             triplet = (11, 23, 27)
             if metrics.get("body_alignment") == "Poor Form":
                 bad_joints.update((23, 24))
+                bad_tags.append((23, "TORSO", "Body — POOR ALIGNMENT"))
                 score -= 25
             if metrics.get("hip_status") in ("SAGGING", "PIKED UP"):
                 bad_joints.update((23, 24))
+                bad_tags.append((24, "HIP", f"Hips — {metrics.get('hip_status')}"))
                 score -= 35
             status_line = f"HOLD {metrics.get('hold_seconds', 0)}s | HIP {metrics.get('hip_status', 'N/A')}"
         elif ex_type == "Mountain Climbers":
@@ -162,10 +177,11 @@ class VideoProcessorClass(VideoProcessorBase):
             angle_val = metrics.get("knee_drive_angle")
             if metrics.get("hip_status") in ("SAGGING", "PIKED UP"):
                 bad_joints.update((23, 24))
+                bad_tags.append((24, "HIP", f"Hips — {metrics.get('hip_status')}"))
                 score -= 30
             status_line = f"LEG {metrics.get('active_leg', 'N/A')} | HIP {metrics.get('hip_status', 'N/A')}"
 
-        return max(25, min(100, score)), bad_joints, triplet, angle_val, status_line
+        return max(25, min(100, score)), bad_joints, bad_tags, triplet, angle_val, status_line
 
     def _draw_joint_arc(self, img, landmarks, triplet, angle_val, is_bad):
         """Draw a translucent angle arc and degree pill at the primary tracked joint."""
@@ -255,6 +271,30 @@ class VideoProcessorClass(VideoProcessorBase):
         cv2.rectangle(img, (bar_x, bar_y), (bar_x + fill_w, bar_y + bar_h), bar_color, -1)
 
         cv2.putText(img, status_line[:34], (x0 + 12, y0 + 83), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (195, 200, 210), 1, cv2.LINE_AA)
+
+    def _draw_visual_landmark_alerts(self, img, landmarks, bad_tags):
+        """Draw silent visual alert border, landmark callout tags, and bottom alert bar for headphone users."""
+        if not bad_tags:
+            return
+        h, w = img.shape[:2]
+
+        # 1. High-contrast amber-red border around the camera frame
+        cv2.rectangle(img, (3, 3), (w - 4, h - 4), (45, 95, 255), 6, cv2.LINE_AA)
+
+        # 2. Direct callout tag next to each wrong landmark on the body
+        for lm_idx, short_label, _ in bad_tags:
+            if 0 <= lm_idx < len(landmarks) and landmarks[lm_idx].visibility > 0.6:
+                px = max(12, min(w - 130, int(landmarks[lm_idx].x * w) + 14))
+                py = max(28, min(h - 46, int(landmarks[lm_idx].y * h)))
+                cv2.rectangle(img, (px - 4, py - 18), (px + len(short_label) * 11 + 22, py + 6), (30, 30, 220), -1)
+                cv2.putText(img, f"! {short_label}", (px + 2, py), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (255, 255, 255), 2, cv2.LINE_AA)
+
+        # 3. Bottom high-visibility visual alert bar
+        alert_msg = "FIX: " + " | ".join(detail for _, _, detail in bad_tags)
+        overlay = img.copy()
+        cv2.rectangle(overlay, (14, h - 44), (w - 14, h - 10), (24, 24, 180), -1)
+        cv2.addWeighted(overlay, 0.82, img, 0.18, 0, img)
+        cv2.putText(img, alert_msg[:58], (24, h - 21), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (255, 255, 255), 2, cv2.LINE_AA)
             
     def _draw_no_pose_warnings(self, img):
         cv2.putText(
@@ -396,12 +436,14 @@ class VideoProcessorClass(VideoProcessorBase):
                 metrics = detector.process(landmarks)
 
                 metrics["pose_detected"] = True
-                form_score, bad_joints, triplet, angle_val, status_line = self._evaluate_form(metrics, ex_type)
+                form_score, bad_joints, bad_tags, triplet, angle_val, status_line = self._evaluate_form(metrics, ex_type)
                 metrics["form_score"] = form_score
+                metrics["bad_landmarks"] = [detail for _, _, detail in bad_tags]
 
                 self._draw_skeleton(image, landmarks, bad_joints=bad_joints)
                 self._draw_joint_arc(image, landmarks, triplet, angle_val, bool(bad_joints))
                 self._draw_pro_hud(image, ex_type, metrics, form_score, status_line)
+                self._draw_visual_landmark_alerts(image, landmarks, bad_tags)
 
                 self.set_latest_metrics(metrics)
             else:

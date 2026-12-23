@@ -44,6 +44,8 @@ def sync_metrics_update(context):
         st.session_state.live_form_score = fs
         st.session_state.session_form_sum = st.session_state.get("session_form_sum", 0) + fs
         st.session_state.session_form_count = st.session_state.get("session_form_count", 0) + 1
+    st.session_state.bad_landmarks = latest_metrics.get("bad_landmarks", [])
+    st.session_state.live_pose_detected = bool(latest_metrics.get("pose_detected", True))
 
     reps_per_set = st.session_state.get("reps_per_set", 0)
     target_sets = st.session_state.get("target_sets", 0)
