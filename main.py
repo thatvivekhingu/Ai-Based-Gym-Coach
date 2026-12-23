@@ -457,57 +457,64 @@ def _render_workout_studio() -> None:
             inject_webrtc_styles()
 
     with col_stats:
-        with st.container(border=True):
-            st.markdown("#### 📊 Set & Rep Progress")
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Total Reps", f"{total_reps}")
-            m2.metric("Set Reps", f"{current_set_reps}/{reps_per_set}")
-            m3.metric("Sets", f"{sets_completed}/{target_sets}")
+        @st.fragment(run_every=0.5)
+        def _live_stats_panel() -> None:
+            if context is not None and getattr(context, "state", None) and context.state.playing:
+                sync_metrics_update(context)
 
-            rep_pct = min(1.0, current_set_reps / reps_per_set)
-            set_pct = min(1.0, sets_completed / target_sets)
+            live_reps = st.session_state.get("reps", 0)
+            live_set_reps = st.session_state.get("current_set_reps", 0)
+            live_sets_done = st.session_state.get("sets_completed", 0)
 
-            st.caption(f"Current Set Progress ({int(rep_pct * 100)}%)")
-            st.progress(rep_pct)
+            with st.container(border=True):
+                st.markdown("#### 📊 Set & Rep Progress")
+                m1, m2, m3 = st.columns(3)
+                m1.metric("Total Reps", f"{live_reps}")
+                m2.metric("Set Reps", f"{live_set_reps}/{reps_per_set}")
+                m3.metric("Sets", f"{live_sets_done}/{target_sets}")
 
-            st.caption(f"Overall Workout Progress ({int(set_pct * 100)}%)")
-            st.progress(set_pct)
+                rep_pct = min(1.0, live_set_reps / reps_per_set)
+                set_pct = min(1.0, live_sets_done / target_sets)
 
-            live_form = int(st.session_state.get("live_form_score", 100))
-            st.caption(f"Live Form Accuracy ({live_form}%)")
-            st.progress(min(1.0, max(0.0, live_form / 100.0)))
+                st.caption(f"Current Set Progress ({int(rep_pct * 100)}%)")
+                st.progress(rep_pct)
 
-            q1, q2, q3 = st.columns(3)
-            q1.metric("Clean Reps", f"{int(st.session_state.get('clean_reps', 0) or 0)}")
-            q2.metric("Form-Break", f"{int(st.session_state.get('bad_reps', 0) or 0)}")
-            q3.metric("Tempo", st.session_state.get("tempo_status", "CONTROLLED"))
+                st.caption(f"Overall Workout Progress ({int(set_pct * 100)}%)")
+                st.progress(set_pct)
 
-        with st.container(border=True):
-            st.markdown("#### 🎯 Live Landmark Monitor")
-            pose_ok = st.session_state.get("live_pose_detected", True)
-            bad_lms = st.session_state.get("bad_landmarks", [])
-            if not pose_ok:
-                st.error("⚠️ **NO POSE LOCKED** — Step back so your full body landmarks are visible.")
-            elif bad_lms:
-                for item in bad_lms:
-                    st.error(f"🔴 **Wrong Landmark:** {item}")
-            else:
-                st.success("🟢 **All Tracked Landmarks Aligned** — Clean form!")
+                live_form = int(st.session_state.get("live_form_score", 100))
+                st.caption(f"Live Form Accuracy ({live_form}%)")
+                st.progress(min(1.0, max(0.0, live_form / 100.0)))
 
-        with st.container(border=True):
-            st.markdown("#### 📐 Form & Biomechanics")
-            _render_exercise_metrics(exercise)
+                q1, q2, q3 = st.columns(3)
+                q1.metric("Clean Reps", f"{int(st.session_state.get('clean_reps', 0) or 0)}")
+                q2.metric("Form-Break", f"{int(st.session_state.get('bad_reps', 0) or 0)}")
+                q3.metric("Tempo", st.session_state.get("tempo_status", "CONTROLLED"))
 
-        with st.container(border=True):
-            st.markdown("#### ⚡ Live Summary")
-            st.caption(f"**Active Exercise:** {exercise} &nbsp;|&nbsp; **Plan:** {target_sets} Sets × {reps_per_set} Reps")
+            with st.container(border=True):
+                st.markdown("#### 🎯 Live Landmark Monitor")
+                pose_ok = st.session_state.get("live_pose_detected", True)
+                bad_lms = st.session_state.get("bad_landmarks", [])
+                if not pose_ok:
+                    st.error("⚠️ **NO POSE LOCKED** — Step back so your full body landmarks are visible.")
+                elif bad_lms:
+                    for item in bad_lms:
+                        st.error(f"🔴 **Wrong Landmark:** {item}")
+                else:
+                    st.success("🟢 **All Tracked Landmarks Aligned** — Clean form!")
+
+            with st.container(border=True):
+                st.markdown("#### 📐 Form & Biomechanics")
+                _render_exercise_metrics(exercise)
+
+            with st.container(border=True):
+                st.markdown("#### ⚡ Live Summary")
+                st.caption(f"**Active Exercise:** {exercise} &nbsp;|&nbsp; **Plan:** {target_sets} Sets × {reps_per_set} Reps")
+
+        _live_stats_panel()
 
         if st.button("⏹ End Workout / End Session", type="primary", use_container_width=True, key="main_end_session_btn"):
             _end_workout(exercise)
-
-    if context is not None and context.state.playing:
-        time.sleep(0.25)
-        st.rerun()
 
 
 def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) -> None:
@@ -522,7 +529,7 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) 
             st.markdown(
                 f'<div class="guide-video-wrap">'
                 f'<div class="pose-hud-badge"><span class="pose-hud-dot"></span><span>POSE TRACKING</span></div>'
-                f'<video autoplay muted loop playsinline preload="metadata">'
+                f'<video class="lazy-guide-video" muted loop playsinline preload="metadata">'
                 f'<source src="{static_url}" type="video/mp4" />'
                 f"</video>"
                 f"</div>",
@@ -786,6 +793,36 @@ def _render_pre_workout_dashboard() -> None:
             with cols[1]:
                 _render_exercise_card(EXERCISE_OPTIONS[idx + 1], selected_sets, selected_reps)
 
+    components.html(
+        """
+        <script>
+        (function () {
+            try {
+                const pDoc = window.parent.document;
+                const vids = Array.from(pDoc.querySelectorAll("video.lazy-guide-video"));
+                if (!vids.length) return;
+                if ("IntersectionObserver" in window.parent) {
+                    const io = new window.parent.IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                            const v = entry.target;
+                            if (entry.isIntersecting) {
+                                v.play().catch(function () {});
+                            } else {
+                                v.pause();
+                            }
+                        });
+                    }, { threshold: 0.15 });
+                    vids.forEach(function (v) { io.observe(v); });
+                } else {
+                    vids.slice(0, 2).forEach(function (v) { v.play().catch(function () {}); });
+                }
+            } catch (e) {}
+        })();
+        </script>
+        """,
+        height=0,
+    )
+
 
 def _render_workout_history() -> None:
     """Render workout summary KPIs and aggregated history table."""
@@ -842,7 +879,6 @@ def main(view: str = "workout"):
             st.rerun()
 
     initial_session_defaults()
-    _init_voice_pipeline()
 
     workout_started = st.session_state.get("workout_started", False)
 
@@ -892,10 +928,15 @@ def main(view: str = "workout"):
 
 if __name__ == "__main__":
     page = st.query_params.get("page", "home")
+    route_slot = st.empty()
+    if st.session_state.get("_active_route") != page:
+        st.session_state["_active_route"] = page
+        route_slot.empty()
 
-    if page == "home":
-        show_landing()
-    elif page == "profile":
-        main(view="profile")
-    else:
-        main(view="workout")
+    with route_slot.container():
+        if page == "home":
+            show_landing()
+        elif page == "profile":
+            main(view="profile")
+        else:
+            main(view="workout")

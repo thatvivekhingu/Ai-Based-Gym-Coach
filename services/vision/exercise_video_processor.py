@@ -280,10 +280,14 @@ class VideoProcessorClass(VideoProcessorBase):
         if not visible_arcs:
             return
 
-        overlay = img.copy()
         for bx, by, ang1, ang2, _, arc_color in visible_arcs:
-            cv2.ellipse(overlay, (bx, by), (34, 34), 0, ang1, ang2, arc_color, -1, cv2.LINE_AA)
-        cv2.addWeighted(overlay, 0.24, img, 0.76, 0, img)
+            x1, y1 = max(0, bx - 36), max(0, by - 36)
+            x2, y2 = min(w, bx + 37), min(h, by + 37)
+            if x2 > x1 and y2 > y1:
+                roi = img[y1:y2, x1:x2]
+                roi_overlay = roi.copy()
+                cv2.ellipse(roi_overlay, (bx - x1, by - y1), (34, 34), 0, ang1, ang2, arc_color, -1, cv2.LINE_AA)
+                cv2.addWeighted(roi_overlay, 0.24, roi, 0.76, 0, roi)
 
         for bx, by, ang1, ang2, interior_deg, arc_color in visible_arcs:
             cv2.ellipse(img, (bx, by), (34, 34), 0, ang1, ang2, arc_color, 3, cv2.LINE_AA)
@@ -335,9 +339,13 @@ class VideoProcessorClass(VideoProcessorBase):
         box_w, box_h = 315, 92
         x0, y0 = 16, 16
 
-        overlay = img.copy()
-        cv2.rectangle(overlay, (x0, y0), (x0 + box_w, y0 + box_h), (14, 14, 18), -1)
-        cv2.addWeighted(overlay, 0.72, img, 0.28, 0, img)
+        h, w = img.shape[:2]
+        x1, y1 = max(0, x0), max(0, y0)
+        x2, y2 = min(w, x0 + box_w), min(h, y0 + box_h)
+        if x2 > x1 and y2 > y1:
+            roi = img[y1:y2, x1:x2]
+            roi_overlay = np.full_like(roi, (14, 14, 18))
+            cv2.addWeighted(roi_overlay, 0.72, roi, 0.28, 0, roi)
 
         bar_color = (90, 225, 130) if form_score >= 80 else ((45, 175, 255) if form_score >= 55 else (60, 60, 255))
         cv2.rectangle(img, (x0, y0), (x0 + box_w, y0 + box_h), bar_color, 1, cv2.LINE_AA)
@@ -372,9 +380,11 @@ class VideoProcessorClass(VideoProcessorBase):
 
         # 3. Bottom high-visibility visual alert bar
         alert_msg = "FIX: " + " | ".join(detail for _, _, detail in bad_tags)
-        overlay = img.copy()
-        cv2.rectangle(overlay, (14, h - 44), (w - 14, h - 10), (24, 24, 180), -1)
-        cv2.addWeighted(overlay, 0.82, img, 0.18, 0, img)
+        bx1, by1, bx2, by2 = 14, max(0, h - 44), max(15, w - 14), h - 10
+        if bx2 > bx1 and by2 > by1:
+            roi = img[by1:by2, bx1:bx2]
+            roi_overlay = np.full_like(roi, (24, 24, 180))
+            cv2.addWeighted(roi_overlay, 0.82, roi, 0.18, 0, roi)
         cv2.putText(img, alert_msg[:58], (24, h - 21), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (255, 255, 255), 2, cv2.LINE_AA)
             
     def _draw_no_pose_warnings(self, img):

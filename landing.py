@@ -43,13 +43,7 @@ def _embed_media_assets(html: str, landing_dir_str: str, asset_sig: tuple = ()) 
             f'src="data:video/mp4;base64,{v_b64}"',
         )
 
-    reel_file = landing_dir.parent / "static" / "videos" / "reel.mp4"
-    if reel_file.exists():
-        r_b64 = base64.b64encode(reel_file.read_bytes()).decode("utf-8")
-        html = html.replace(
-            'src="/app/static/videos/reel.mp4"',
-            f'src="data:video/mp4;base64,{r_b64}"',
-        )
+    # reel.mp4 is served via Streamlit static serving (/app/static/videos/reel.mp4) for fast range streaming
     return html
 
 
@@ -362,6 +356,10 @@ def show_landing():
                     });
 
                 if (stUser && stGoal && trigger) {
+                    const loader = document.createElement("div");
+                    loader.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(10,10,12,0.94);display:flex;align-items:center;justify-content:center;color:#f5a623;font-family:sans-serif;font-size:16px;font-weight:700;letter-spacing:0.08em;";
+                    loader.textContent = "LOADING WORKOUT STUDIO...";
+                    document.body.appendChild(loader);
                     setReactInputValue(stUser, username);
                     setReactInputValue(stGoal, goal);
                     if (stMeta) setReactInputValue(stMeta, metaJson);
@@ -371,7 +369,7 @@ def show_landing():
                         });
                         window.parent.scrollTo(0, 0);
                         trigger.click();
-                    }, 280);
+                    }, 220);
                 }
             } catch (err) {
                 console.error(err);
