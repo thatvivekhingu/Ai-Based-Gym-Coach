@@ -5,7 +5,7 @@ class MountainClimbersDetector(BaseExercise):
     DRIVE_THRESHOLD = 85
     EXTEND_THRESHOLD = 135
     MIN_VISIBILITY = 0.7
-    HIP_SAG_TOLERANCE = 0.09
+    HIP_SAG_TOLERANCE = 0.26
 
     LEFT_SHOULDER = 11
     RIGHT_SHOULDER = 12
@@ -65,8 +65,7 @@ class MountainClimbersDetector(BaseExercise):
                 self.stage = "extend"
                 self.reps += 1
 
-        expected_hip_y = (landmarks[shoulder_idx].y + landmarks[ankle_idx].y) / 2.0
-        hip_deviation = landmarks[hip_idx].y - expected_hip_y
+        hip_deviation = self.calc_normalized_hip_deviation(landmarks, shoulder_idx, hip_idx, ankle_idx)
 
         if abs(hip_deviation) <= self.HIP_SAG_TOLERANCE:
             hip_status = "LEVEL"

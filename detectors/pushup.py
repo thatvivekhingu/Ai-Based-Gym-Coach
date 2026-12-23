@@ -5,7 +5,7 @@ class PushUpDetector(BaseExercise):
     DOWN_THRESHOLD = 90
     UP_THRESHOLD = 160
     MIN_VISIBILITY = 0.7
-    HIP_SAG_TOLERANCE = 0.08
+    HIP_SAG_TOLERANCE = 0.24
 
     LEFT_SHOULDER = 11
     LEFT_ELBOW = 13
@@ -54,12 +54,7 @@ class PushUpDetector(BaseExercise):
             self.get_point(landmarks, ankle_idx),
         )
 
-        shoulder_y = landmarks[shoulder_idx].y
-        ankle_y = landmarks[ankle_idx].y
-        hip_y = landmarks[hip_idx].y
-
-        expected_hip_y = (shoulder_y + ankle_y) / 2
-        hip_deviation = hip_y - expected_hip_y
+        hip_deviation = self.calc_normalized_hip_deviation(landmarks, shoulder_idx, hip_idx, ankle_idx)
 
         key_landmarks_visible = landmarks[shoulder_idx].visibility > self.MIN_VISIBILITY and landmarks[elbow_idx].visibility > self.MIN_VISIBILITY and landmarks[wrist_idx].visibility > self.MIN_VISIBILITY and landmarks[hip_idx].visibility > self.MIN_VISIBILITY
         

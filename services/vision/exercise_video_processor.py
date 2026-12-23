@@ -1,4 +1,5 @@
 import os
+import time
 import cv2
 import av
 import numpy as np
@@ -54,6 +55,81 @@ class VideoProcessorClass(VideoProcessorBase):
         }
 
         self._frame_timestamps_ms = 0
+        self._ema_state = {}
+        self._rep_tracker = {}
+
+    def _ema(self, key: str, value: float, alpha: float = 0.4) -> int:
+        """Apply exponential moving average to smooth single-frame MediaPipe angle jitter."""
+        if not hasattr(self, "_ema_state"):
+            self._ema_state = {}
+        prev = self._ema_state.get(key)
+        smoothed = float(value) if prev is None else (alpha * float(value) + (1.0 - alpha) * prev)
+        self._ema_state[key] = smoothed
+        return int(round(smoothed))
+
+    def _smooth_metrics(self, metrics: dict, ex_type: str) -> None:
+        """Smooth angle metrics in-place using EMA."""
+        for key in ("knee_angle", "back_angle", "elbow_angle", "front_knee_angle", "torso_angle", "arm_angle", "knee_drive_angle"):
+            if key in metrics and isinstance(metrics[key], (int, float)) and metrics[key] > 0:
+                metrics[key] = self._ema(f"{ex_type}:{key}", metrics[key])
+
+    def _compute_bilateral_angles(self, landmarks, triplets, ex_type: str):
+        """Return list of (a_idx, b_idx, c_idx, smoothed_deg) for visible sides."""
+        out = []
+        for side_idx, (a_idx, b_idx, c_idx) in enumerate(triplets):
+            pa, pb, pc = landmarks[a_idx], landmarks[b_idx], landmarks[c_idx]
+            if pa.visibility <= 0.6 or pb.visibility <= 0.6 or pc.visibility <= 0.6:
+                continue
+            ang1 = np.degrees(np.arctan2(pa.y - pb.y, pa.x - pb.x))
+            ang2 = np.degrees(np.arctan2(pc.y - pb.y, pc.x - pb.x))
+            diff = (ang2 - ang1 + 360) % 360
+            raw_deg = (360 - diff) if diff > 180 else diff
+            deg = self._ema(f"{ex_type}:side{side_idx}:{b_idx}", raw_deg)
+            out.append((a_idx, b_idx, c_idx, deg))
+        return out
+
+    def _update_rep_quality(self, ex_type: str, metrics: dict, has_form_issue: bool):
+        """Track Clean Reps vs Form-Break Reps and detect too-fast rep tempo (<0.8s)."""
+        if not hasattr(self, "_rep_tracker"):
+            self._rep_tracker = {}
+        state = self._rep_tracker.setdefault(
+            ex_type,
+            {"last_reps": 0, "last_rep_ts": None, "tempo_warn_until": 0.0, "clean_reps": 0, "bad_reps": 0, "had_break": False},
+        )
+        now = time.time()
+        reps = int(metrics.get("reps", 0) or 0)
+
+        if reps < state["last_reps"]:
+            state["last_reps"] = reps
+            state["clean_reps"] = 0
+            state["bad_reps"] = 0
+            state["had_break"] = False
+            state["last_rep_ts"] = None
+            state["tempo_warn_until"] = 0.0
+
+        if has_form_issue:
+            state["had_break"] = True
+
+        if reps > state["last_reps"] and ex_type != "Plank Hold":
+            delta_reps = reps - state["last_reps"]
+            if state["last_rep_ts"] is not None:
+                dt = now - state["last_rep_ts"]
+                if 0.15 < dt < 0.8:
+                    state["tempo_warn_until"] = now + 2.0
+                    state["had_break"] = True
+            state["last_rep_ts"] = now
+            if state["had_break"]:
+                state["bad_reps"] += delta_reps
+            else:
+                state["clean_reps"] += delta_reps
+            state["had_break"] = False
+            state["last_reps"] = reps
+
+        tempo_bad = ex_type != "Plank Hold" and now < state["tempo_warn_until"]
+        metrics["clean_reps"] = state["clean_reps"] if ex_type != "Plank Hold" else reps
+        metrics["bad_reps"] = state["bad_reps"] if ex_type != "Plank Hold" else 0
+        metrics["tempo_status"] = "TOO FAST" if tempo_bad else "CONTROLLED"
+        return tempo_bad
     
     def set_latest_metrics(self, metrics):
         with self._lock:
@@ -441,7 +517,31 @@ class VideoProcessorClass(VideoProcessorBase):
                 metrics = detector.process(landmarks)
 
                 metrics["pose_detected"] = True
+                self._smooth_metrics(metrics, ex_type)
                 form_score, bad_joints, bad_tags, triplets, status_line = self._evaluate_form(metrics, ex_type)
+
+                bilateral = self._compute_bilateral_angles(landmarks, triplets, ex_type)
+                symmetric_exercises = {
+                    "Squats", "Push-ups", "Biceps Curls (Dumbbell)", "Shoulder Press",
+                    "Jumping Jacks", "Pull-ups / Chin-ups", "Tricep Dips",
+                }
+                if ex_type in symmetric_exercises and len(bilateral) == 2:
+                    (_, lb_idx, _, l_deg), (_, rb_idx, _, r_deg) = bilateral
+                    if abs(l_deg - r_deg) > 18:
+                        bad_joints.update((lb_idx, rb_idx))
+                        bad_tags.append((rb_idx, "SYMMETRY", f"Uneven L/R ({l_deg}deg vs {r_deg}deg)"))
+                        form_score = max(25, form_score - 20)
+                        metrics["symmetry_status"] = f"UNEVEN ({l_deg}/{r_deg}deg)"
+                    else:
+                        metrics["symmetry_status"] = "BALANCED"
+                else:
+                    metrics["symmetry_status"] = "N/A"
+
+                tempo_bad = self._update_rep_quality(ex_type, metrics, bool(bad_joints))
+                if tempo_bad:
+                    bad_tags.append((triplets[0][1], "TEMPO", "TOO FAST — SLOW DOWN"))
+                    form_score = max(25, form_score - 15)
+
                 metrics["form_score"] = form_score
                 metrics["bad_landmarks"] = [detail for _, _, detail in bad_tags]
 

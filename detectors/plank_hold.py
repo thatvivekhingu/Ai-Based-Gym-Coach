@@ -5,7 +5,7 @@ from core.base_exercise import BaseExercise
 class PlankHoldDetector(BaseExercise):
     STRAIGHT_THRESHOLD = 160
     MIN_VISIBILITY = 0.7
-    HIP_SAG_TOLERANCE = 0.08
+    HIP_SAG_TOLERANCE = 0.24
 
     LEFT_SHOULDER = 11
     RIGHT_SHOULDER = 12
@@ -37,8 +37,7 @@ class PlankHoldDetector(BaseExercise):
             self.get_point(landmarks, ankle_idx),
         )
 
-        expected_hip_y = (landmarks[shoulder_idx].y + landmarks[ankle_idx].y) / 2.0
-        hip_deviation = landmarks[hip_idx].y - expected_hip_y
+        hip_deviation = self.calc_normalized_hip_deviation(landmarks, shoulder_idx, hip_idx, ankle_idx)
 
         if body_angle > self.STRAIGHT_THRESHOLD:
             body_alignment = "Straight"

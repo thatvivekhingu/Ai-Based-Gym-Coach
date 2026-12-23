@@ -182,6 +182,10 @@ def _start_workout(exercise: str, sets: int, reps: int) -> None:
     st.session_state.session_form_sum = 0
     st.session_state.session_form_count = 0
     st.session_state.live_form_score = 100
+    st.session_state.clean_reps = 0
+    st.session_state.bad_reps = 0
+    st.session_state.tempo_status = "CONTROLLED"
+    st.session_state.symmetry_status = "N/A"
     st.session_state.last_workout_summary = None
     st.session_state.last_saved_sets_completed = 0
     st.session_state.last_notified_sets_completed = 0
@@ -229,6 +233,8 @@ def _end_workout(exercise: str) -> None:
     st.session_state.last_workout_summary = {
         "exercise": exercise,
         "reps": total_reps,
+        "clean_reps": int(st.session_state.get("clean_reps", total_reps) or 0),
+        "bad_reps": int(st.session_state.get("bad_reps", 0) or 0),
         "sets": sets_done,
         "duration_sec": duration_sec,
         "calories": calories,
@@ -471,6 +477,11 @@ def _render_workout_studio() -> None:
             st.caption(f"Live Form Accuracy ({live_form}%)")
             st.progress(min(1.0, max(0.0, live_form / 100.0)))
 
+            q1, q2, q3 = st.columns(3)
+            q1.metric("Clean Reps", f"{int(st.session_state.get('clean_reps', 0) or 0)}")
+            q2.metric("Form-Break", f"{int(st.session_state.get('bad_reps', 0) or 0)}")
+            q3.metric("Tempo", st.session_state.get("tempo_status", "CONTROLLED"))
+
         with st.container(border=True):
             st.markdown("#### 🎯 Live Landmark Monitor")
             pose_ok = st.session_state.get("live_pose_detected", True)
@@ -673,10 +684,10 @@ def _render_workout_summary_card() -> None:
 
         s1, s2, s3, s4 = st.columns(4)
         s1.metric("Total Reps", f"{summary['reps']}")
-        s2.metric("Sets", f"{summary['sets']}")
+        s2.metric("Clean / Bad", f"{summary.get('clean_reps', summary['reps'])} / {summary.get('bad_reps', 0)}")
         s3.metric("Calories Burned", f"{summary['calories']} kcal")
         s4.metric("Form Accuracy", f"{summary['form_accuracy']}%")
-        st.caption(f"Session Duration: **{summary['duration_sec']}s**")
+        st.caption(f"Sets Completed: **{summary['sets']}** &nbsp;|&nbsp; Session Duration: **{summary['duration_sec']}s**")
 
 
 def _render_pr_and_charts() -> None:

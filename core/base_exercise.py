@@ -28,6 +28,15 @@ class BaseExercise(ABC):
 
         return (p.x, p.y)
 
+    def calc_normalized_hip_deviation(self, landmarks, shoulder_idx, hip_idx, ankle_idx):
+        """Return vertical hip deviation normalized by torso length so thresholds are distance-independent."""
+        shoulder = landmarks[shoulder_idx]
+        hip = landmarks[hip_idx]
+        ankle = landmarks[ankle_idx]
+        torso_len = max(0.08, math.hypot(shoulder.x - hip.x, shoulder.y - hip.y))
+        expected_hip_y = (shoulder.y + ankle.y) / 2.0
+        return (hip.y - expected_hip_y) / torso_len
+
     @abstractmethod
     def process(self, landmarks):
         pass
