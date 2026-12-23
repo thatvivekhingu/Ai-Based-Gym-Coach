@@ -203,11 +203,15 @@ def show_landing():
             st.toast("Configure [auth] Google OAuth credentials in Streamlit Secrets first.", icon="⚠️")
 
     if st.button("GOOGLE_LOGOUT_TRIGGER", key="google_logout_btn"):
-        for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending"):
+        was_google = st.session_state.get("auth_provider") == "google"
+        for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending", "stay_on_home", "workout_started"):
             st.session_state.pop(k, None)
-        try:
-            st.logout()
-        except Exception:
+        if was_google:
+            try:
+                st.logout()
+            except Exception:
+                st.rerun()
+        else:
             st.rerun()
 
     if submitted:
@@ -301,11 +305,13 @@ def show_landing():
     )
     html = _embed_media_assets(html, str(LANDING_DIR), asset_sig)
 
-    # Inject Google Auth state for the landing page UI
-    g_name = (st.session_state.get("username", "") if google_logged_in else "").replace('"', "&quot;")
+    # Inject Auth state (Google or Guest) for the landing page UI
+    active_user = str(st.session_state.get("username", "") or "")
+    auth_provider = str(st.session_state.get("auth_provider", "") or ("google" if google_logged_in else ""))
+    g_name = active_user.replace('"', "&quot;")
     html = html.replace(
         "<body>",
-        f'<body data-google-configured="{str(google_configured).lower()}" data-google-user="{g_name}">',
+        f'<body data-google-configured="{str(google_configured).lower()}" data-google-user="{g_name}" data-auth-provider="{auth_provider}">',
     )
 
     interaction_script = """
@@ -400,6 +406,13 @@ def show_landing():
         if (guestBtn && guestModal) {
             guestBtn.addEventListener("click", function (e) {
                 e.preventDefault();
+                if (guestBtn.getAttribute("data-guest-resume") === "true") {
+                    const resumeUser = document.body.getAttribute("data-google-user") || "Guest";
+                    guestBtn.disabled = true;
+                    guestBtn.textContent = "OPENING EXERCISES...";
+                    submitLandingAuth(resumeUser);
+                    return;
+                }
                 const heroUser = document.getElementById("hero-username");
                 if (guestName && heroUser && heroUser.value.trim() && !guestName.value.trim()) {
                     guestName.value = heroUser.value.trim();
@@ -531,16 +544,21 @@ def show_landing():
         }
 
         const loggedUser = document.body.getAttribute("data-google-user");
+        const authProvider = document.body.getAttribute("data-auth-provider") || "";
         if (loggedUser) {
             const userInput = document.getElementById("hero-username");
             if (userInput && !userInput.value) userInput.value = loggedUser;
             const signedBar = document.getElementById("google-signed-bar");
             const signedName = document.getElementById("google-signed-name");
             if (signedBar && signedName) {
-                signedName.textContent = loggedUser;
+                signedName.textContent = authProvider === "guest" ? loggedUser + " (Guest)" : loggedUser;
                 signedBar.style.display = "inline-flex";
             }
-            if (googleBtn) googleBtn.style.display = "none";
+            if (authProvider === "google" && googleBtn) googleBtn.style.display = "none";
+            if (guestBtn && authProvider === "guest") {
+                guestBtn.textContent = "CONTINUE AS " + loggedUser.toUpperCase() + " →";
+                guestBtn.setAttribute("data-guest-resume", "true");
+            }
         }
 
         const heroUsername = document.getElementById("hero-username");
