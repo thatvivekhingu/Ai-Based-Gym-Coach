@@ -87,24 +87,24 @@
             <p class="guest-modal-sub">Enter your details so AI Coach can tailor your workout session.</p>
             <div class="guest-modal-grid">
                 <label class="guest-field guest-field-full">
-                    <span>Name</span>
-                    <input type="text" id="guest-name" placeholder="e.g. Vivek" maxlength="40" />
+                    <span>Name *</span>
+                    <input type="text" id="guest-name" placeholder="e.g. Vivek" maxlength="40" required />
                 </label>
                 <label class="guest-field">
                     <span>Age</span>
                     <input type="number" id="guest-age" value="22" min="10" max="100" />
                 </label>
                 <label class="guest-field">
-                    <span>Height (cm)</span>
-                    <input type="number" id="guest-height" value="172" min="100" max="240" />
+                    <span>Height (cm) *</span>
+                    <input type="number" id="guest-height" placeholder="e.g. 172" min="100" max="240" required />
                 </label>
                 <label class="guest-field">
-                    <span>Weight (kg)</span>
-                    <input type="number" id="guest-weight" value="70" min="25" max="250" />
+                    <span>Weight (kg) *</span>
+                    <input type="number" id="guest-weight" placeholder="e.g. 70" min="25" max="250" required />
                 </label>
                 <label class="guest-field">
-                    <span>Phone Number</span>
-                    <input type="tel" id="guest-phone" placeholder="e.g. 9876543210" maxlength="20" />
+                    <span>Phone Number *</span>
+                    <input type="tel" id="guest-phone" placeholder="e.g. 9876543210" maxlength="20" required />
                 </label>
             </div>
             <div id="guest-modal-error" class="hero-auth-error" style="display:none; margin-top:10px;"></div>

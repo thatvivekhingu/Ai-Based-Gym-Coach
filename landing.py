@@ -434,26 +434,40 @@ def show_landing():
             guestSubmit.addEventListener("click", function () {
                 const nameVal = (guestName ? guestName.value : "").trim();
                 const ageVal = guestAge ? parseInt(guestAge.value, 10) : 22;
-                const heightVal = guestHeight ? parseFloat(guestHeight.value) : 172;
-                const weightVal = guestWeight ? parseFloat(guestWeight.value) : 70;
+                const heightVal = guestHeight ? parseFloat(guestHeight.value) : NaN;
+                const weightVal = guestWeight ? parseFloat(guestWeight.value) : NaN;
                 const phoneVal = (guestPhone ? guestPhone.value : "").trim();
+                const phoneDigits = phoneVal.replace(/\D/g, "");
 
-                if (!nameVal) {
+                function showGuestErr(msg, focusEl) {
                     if (guestErr) {
-                        guestErr.textContent = "Please enter your name to continue.";
+                        guestErr.textContent = msg;
                         guestErr.style.display = "block";
                     }
-                    if (guestName) guestName.focus();
-                    return;
+                    if (focusEl) focusEl.focus({ preventScroll: true });
                 }
 
+                if (!nameVal) {
+                    return showGuestErr("Please enter your name to continue.", guestName);
+                }
+                if (!Number.isFinite(heightVal) || heightVal < 100 || heightVal > 240) {
+                    return showGuestErr("Please enter a valid height in cm (100–240).", guestHeight);
+                }
+                if (!Number.isFinite(weightVal) || weightVal < 25 || weightVal > 250) {
+                    return showGuestErr("Please enter a valid weight in kg (25–250).", guestWeight);
+                }
+                if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+                    return showGuestErr("Please enter a valid 10-digit phone number.", guestPhone);
+                }
+
+                if (guestErr) guestErr.style.display = "none";
                 guestSubmit.disabled = true;
                 guestSubmit.textContent = "OPENING EXERCISES...";
                 submitLandingAuth(nameVal, {
                     name: nameVal,
                     age: Number.isFinite(ageVal) ? ageVal : 22,
-                    height_cm: Number.isFinite(heightVal) ? heightVal : 172,
-                    weight_kg: Number.isFinite(weightVal) ? weightVal : 70,
+                    height_cm: heightVal,
+                    weight_kg: weightVal,
                     phone: phoneVal
                 });
             });
