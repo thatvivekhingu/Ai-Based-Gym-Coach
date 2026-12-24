@@ -807,27 +807,41 @@ def _render_profile_page() -> None:
 
 
 def _render_workout_summary_card() -> None:
-    """Render post-workout Session Summary card if a session just ended."""
+    """Render a slim, dismissible post-session toast bar with optional details."""
     summary = st.session_state.get("last_workout_summary")
     if not summary:
         return
 
-    with st.container(border=True):
-        top_l, top_r = st.columns([4, 1], vertical_alignment="center")
-        with top_l:
-            pr_badge = ' &nbsp;<span class="tip-pill">🏆 NEW PERSONAL BEST</span>' if summary.get("is_pr") else ""
-            st.markdown(f"#### 🎉 Session Summary — {summary['exercise']}{pr_badge}", unsafe_allow_html=True)
-        with top_r:
-            if st.button("✕ Dismiss", key="dismiss_summary_btn", use_container_width=True):
-                st.session_state.last_workout_summary = None
-                st.rerun()
+    reps_n = int(summary.get("reps", 0) or 0)
+    rep_word = "rep" if reps_n == 1 else "reps"
+    pr_tag = ' <span class="ex-muscle-tag" style="margin-left:6px;">🏆 PR</span>' if summary.get("is_pr") else ""
 
-        s1, s2, s3, s4 = st.columns(4)
-        s1.metric("Total Reps", f"{summary['reps']}")
-        s2.metric("Clean / Bad", f"{summary.get('clean_reps', summary['reps'])} / {summary.get('bad_reps', 0)}")
-        s3.metric("Calories Burned", f"{summary['calories']} kcal")
-        s4.metric("Form Accuracy", f"{summary['form_accuracy']}%")
-        st.caption(f"Sets Completed: **{summary['sets']}** &nbsp;|&nbsp; Session Duration: **{summary['duration_sec']}s**")
+    t_msg, t_det, t_dis = st.columns([3.8, 0.7, 0.7], vertical_alignment="center", gap="small")
+    with t_msg:
+        st.markdown(
+            f'<div class="session-toast-bar">'
+            f'<span>🏁 <strong>Last Session:</strong> {summary["exercise"]} · '
+            f'{reps_n} {rep_word} · {summary["form_accuracy"]}% form · {summary["duration_sec"]}s</span>'
+            f'{pr_tag}'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+    with t_det:
+        if st.button("Details", key="toggle_summary_details_btn", use_container_width=True):
+            st.session_state["_show_summary_details"] = not st.session_state.get("_show_summary_details", False)
+            st.rerun()
+    with t_dis:
+        if st.button("✕", key="dismiss_summary_btn", help="Dismiss", use_container_width=True):
+            st.session_state.last_workout_summary = None
+            st.session_state.pop("_show_summary_details", None)
+            st.rerun()
+
+    if st.session_state.get("_show_summary_details"):
+        st.caption(
+            f"**Sets:** {summary['sets']} &nbsp;|&nbsp; "
+            f"**Clean / Form-Break:** {summary.get('clean_reps', reps_n)} / {summary.get('bad_reps', 0)} &nbsp;|&nbsp; "
+            f"**Calories Burned:** {summary['calories']} kcal"
+        )
 
 
 def _render_pr_and_charts() -> None:

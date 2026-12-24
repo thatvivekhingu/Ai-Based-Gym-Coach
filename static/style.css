@@ -1153,3 +1153,21 @@ div[data-testid="stSegmentedControl"] button[aria-pressed="true"] {
   background: rgba(245, 158, 11, 0.28) !important;
   transform: scale(1.06);
 }
+
+/* Slim Post-Session Toast Bar */
+.session-toast-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(14, 17, 24, 0.92));
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  font-size: 13px;
+  color: #f1f5f9;
+}
+
+.session-toast-bar strong {
+  color: #fbbf24;
+}
