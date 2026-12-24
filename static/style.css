@@ -1044,3 +1044,16 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
   color: #d1d5db;
   margin-bottom: 14px;
 }
+
+.pr-strip-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 640px) {
+  .pr-strip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

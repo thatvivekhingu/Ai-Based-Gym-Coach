@@ -548,15 +548,20 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) 
             )
 
         if guide:
-            with st.expander(f"📋 {ex_name} Form Guide", expanded=False):
-                st.caption(f"**Target Muscles:** {guide['focus']}")
-                st.info(f"📷 **Camera Setup:** {guide['camera']}")
-                st.markdown("**Key Form Tips:**")
-                for tip in guide["tips"]:
-                    st.markdown(f"- {tip}")
-
-        if st.button(f"▶ Start {ex_name}", type="primary", use_container_width=True, key=f"start_ex_{ex_name}"):
-            _start_workout(ex_name, selected_sets, selected_reps)
+            c_guide, c_start = st.columns([1.05, 1], gap="small", vertical_alignment="center")
+            with c_guide:
+                with st.expander("📋 View Form Guide", expanded=False):
+                    st.caption(f"**Target Muscles:** {guide['focus']}")
+                    st.info(f"📷 **Camera Setup:** {guide['camera']}")
+                    st.markdown("**Key Form Tips:**")
+                    for tip in guide["tips"]:
+                        st.markdown(f"- {tip}")
+            with c_start:
+                if st.button(f"▶ Start {ex_name}", type="primary", use_container_width=True, key=f"start_ex_{ex_name}"):
+                    _start_workout(ex_name, selected_sets, selected_reps)
+        else:
+            if st.button(f"▶ Start {ex_name}", type="primary", use_container_width=True, key=f"start_ex_{ex_name}"):
+                _start_workout(ex_name, selected_sets, selected_reps)
 
 
 def _render_user_profile() -> None:
@@ -861,50 +866,52 @@ def _render_pr_and_charts() -> None:
     mins, secs = divmod(total_time, 60)
     time_label = f"{mins}m {secs}s" if mins else f"{secs}s"
 
-    with st.container(border=True):
-        st.markdown('<span class="tip-pill">PERSONAL RECORDS & STREAK</span>', unsafe_allow_html=True)
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric("🔥 Current Streak", f"{streak} Day{'s' if streak != 1 else ''}")
-        k2.metric("🏆 Lifetime Reps", f"{total_reps}")
-        k3.metric("⚡ Top Exercise", best_ex_label)
-        k4.metric("⏱️ Active Time", time_label)
+    st.markdown(
+        f'<div class="pr-strip-grid">'
+        f'<div class="studio-stat-tile"><div class="studio-stat-label">🔥 Current Streak</div><div class="studio-stat-val accent">{streak} Day{"s" if streak != 1 else ""}</div></div>'
+        f'<div class="studio-stat-tile"><div class="studio-stat-label">🏆 Lifetime Reps</div><div class="studio-stat-val">{total_reps}</div></div>'
+        f'<div class="studio-stat-tile"><div class="studio-stat-label">⏱️ Active Time</div><div class="studio-stat-val">{time_label}</div></div>'
+        f'<div class="studio-stat-tile"><div class="studio-stat-label">⚡ Top Exercise</div><div class="studio-stat-val" style="font-size:1.05rem;">{best_ex_label}</div></div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
-        if rows:
-            with st.expander("📊 Weekly Volume & Exercise Breakdown", expanded=False):
-                today_d = datetime.datetime.now(datetime.timezone.utc).date()
-                last_7 = [(today_d - datetime.timedelta(days=i)).isoformat() for i in range(6, -1, -1)]
-                daily_map = {d: 0 for d in last_7}
-                ex_map: dict[str, int] = {}
-                for r in rows:
-                    d_str = str(r["created_at"] or "")[:10]
-                    rep_v = int(r["reps"] or 0)
-                    if d_str in daily_map:
-                        daily_map[d_str] += rep_v
-                    ex_n = str(r["exercise_name"])
-                    ex_map[ex_n] = ex_map.get(ex_n, 0) + rep_v
+    if rows:
+        with st.expander("📊 Weekly Volume & Exercise Breakdown", expanded=False):
+            today_d = datetime.datetime.now(datetime.timezone.utc).date()
+            last_7 = [(today_d - datetime.timedelta(days=i)).isoformat() for i in range(6, -1, -1)]
+            daily_map = {d: 0 for d in last_7}
+            ex_map: dict[str, int] = {}
+            for r in rows:
+                d_str = str(r["created_at"] or "")[:10]
+                rep_v = int(r["reps"] or 0)
+                if d_str in daily_map:
+                    daily_map[d_str] += rep_v
+                ex_n = str(r["exercise_name"])
+                ex_map[ex_n] = ex_map.get(ex_n, 0) + rep_v
 
-                ch1, ch2 = st.columns(2)
-                with ch1:
-                    st.caption("Last 7 Days Reps")
-                    df_week = pd.DataFrame({"Day": [d[5:] for d in last_7], "Reps": [daily_map[d] for d in last_7]}).set_index("Day")
-                    st.bar_chart(df_week, color="#f5a623", height=220)
-                with ch2:
-                    st.caption("Reps by Exercise")
-                    df_ex = pd.DataFrame({"Exercise": list(ex_map.keys()), "Reps": list(ex_map.values())}).set_index("Exercise")
-                    st.bar_chart(df_ex, color="#00d2ff", height=220)
+            ch1, ch2 = st.columns(2)
+            with ch1:
+                st.caption("Last 7 Days Reps")
+                df_week = pd.DataFrame({"Day": [d[5:] for d in last_7], "Reps": [daily_map[d] for d in last_7]}).set_index("Day")
+                st.bar_chart(df_week, color="#f5a623", height=220)
+            with ch2:
+                st.caption("Reps by Exercise")
+                df_ex = pd.DataFrame({"Exercise": list(ex_map.keys()), "Reps": list(ex_map.values())}).set_index("Exercise")
+                st.bar_chart(df_ex, color="#00d2ff", height=220)
 
 
 def _render_pre_workout_dashboard() -> None:
-    """Render exercise-first Workout Setup with PR strip, summary card, and video previews."""
+    """Render exercise-first Workout Setup with PR strip, summary card, and 2-per-row video cards."""
     st.divider()
     _render_workout_summary_card()
     _render_pr_and_charts()
-    st.markdown("### 🏋️ Which exercise would you like to do?")
-    st.caption("Set your target volume, preview the pose-tracked form demo, and tap Start.")
+    st.markdown("### 🏋️ Choose Your Exercise")
+    st.caption("10 AI Pose-Tracked exercises available. Configure your session target below and start tracking.")
 
     with st.container(border=True):
-        st.markdown('<span class="tip-pill">SESSION TARGET & FILTER</span>', unsafe_allow_html=True)
-        c_sets, c_reps, c_cat = st.columns([1, 1, 2], vertical_alignment="bottom")
+        st.markdown('<span class="tip-pill">SESSION TARGETS & MUSCLE FILTERS</span>', unsafe_allow_html=True)
+        c_sets, c_reps, c_cat = st.columns([1, 1, 2.2], vertical_alignment="bottom")
         with c_sets:
             selected_sets = st.number_input("Sets", min_value=1, max_value=50, key="plan_sets", step=1)
         with c_reps:
@@ -912,18 +919,18 @@ def _render_pre_workout_dashboard() -> None:
         with c_cat:
             cat_choice = st.segmented_control(
                 "Muscle Focus",
-                ["All", "Upper Body", "Lower Body", "Core & Cardio"],
-                default="All",
+                ["All (10)", "Upper Body (5)", "Lower Body (2)", "Core & Cardio (3)"],
+                default="All (10)",
                 key="exercise_filter_cat",
-            ) or "All"
+            ) or "All (10)"
 
     category_map = {
-        "Upper Body": {"Push-ups", "Biceps Curls (Dumbbell)", "Shoulder Press", "Pull-ups / Chin-ups", "Tricep Dips"},
-        "Lower Body": {"Squats", "Lunges"},
-        "Core & Cardio": {"Jumping Jacks", "Plank Hold", "Mountain Climbers"},
+        "Upper Body (5)": {"Push-ups", "Biceps Curls (Dumbbell)", "Shoulder Press", "Pull-ups / Chin-ups", "Tricep Dips"},
+        "Lower Body (2)": {"Squats", "Lunges"},
+        "Core & Cardio (3)": {"Jumping Jacks", "Plank Hold", "Mountain Climbers"},
     }
     visible_exercises = (
-        EXERCISE_OPTIONS if cat_choice == "All" else [ex for ex in EXERCISE_OPTIONS if ex in category_map.get(cat_choice, set())]
+        EXERCISE_OPTIONS if cat_choice.startswith("All") else [ex for ex in EXERCISE_OPTIONS if ex in category_map.get(cat_choice, set())]
     )
 
     st.markdown("")
