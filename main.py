@@ -634,88 +634,165 @@ def _render_user_profile() -> None:
     mins, secs = divmod(total_time, 60)
     time_label = f"{mins}m {secs}s" if mins else f"{secs}s"
 
-    with st.container(border=True):
-        p_info, p_action = st.columns([3.2, 1.3], vertical_alignment="center")
-        with p_info:
-            st.markdown(
-                f'<div class="athlete-hero-row">'
-                f'{avatar_html}'
-                f'<div class="profile-meta">'
-                f'<div class="profile-name-line">'
-                f'<span class="profile-name" style="font-size:1.25rem;">{username}</span>'
-                f'<span class="profile-badge">{badge_label}</span>'
-                f'<span class="athlete-rank-pill">{rank_label}</span>'
-                f'</div>'
-                f'<div class="profile-id">{id_line}</div>'
-                f'<div class="profile-stats"><span>{goal}</span> &nbsp;|&nbsp; Top Exercise: <strong>{fav_ex}</strong></div>'
-                f'</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-        with p_action:
-            b1, b2 = st.columns(2)
-            with b1:
-                if st.button("🏋️ Workouts", key="profile_back_workout_btn", use_container_width=True):
-                    st.query_params["page"] = "workout"
-                    st.rerun()
-            with b2:
-                btn_label = "🚪 Sign Out" if is_google else "🔄 Switch"
-                if st.button(btn_label, key="profile_signout_btn", use_container_width=True):
-                    for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending", "stay_on_home"):
-                        st.session_state.pop(k, None)
-                    st.query_params["page"] = "home"
-                    if is_google:
-                        try:
-                            st.logout()
-                        except Exception:
-                            st.rerun()
-                    else:
-                        st.rerun()
+    date_set = sorted({str(r["created_at"] or "")[:10] for r in rows if r["created_at"]}, reverse=True)
+    streak = 0
+    if date_set:
+        today_d = datetime.datetime.now(datetime.timezone.utc).date()
+        cursor = today_d
+        dates_parsed = {datetime.date.fromisoformat(d) for d in date_set if len(d) == 10}
+        if cursor not in dates_parsed and (cursor - datetime.timedelta(days=1)) in dates_parsed:
+            cursor = cursor - datetime.timedelta(days=1)
+        while cursor in dates_parsed:
+            streak += 1
+            cursor -= datetime.timedelta(days=1)
 
+    bmi_ring_color = "#4ade80" if bmi_tag == "Normal" else ("#38bdf8" if bmi_tag == "Underweight" else "#fbbf24")
+    bmi_ring_pct = min(100, max(15, int((bmi / 32.0) * 100)))
+    ring_dash = round(bmi_ring_pct * 1.13, 1)
+
+    # Top Profile Action Bar (Streak + Workouts + Sign Out — no Dashboard/Analytics/Community tabs)
+    top_l, top_w, top_out = st.columns([3.2, 1, 1], vertical_alignment="center")
+    with top_l:
+        st.markdown(f'<span class="streak-pill">🔥 {streak} DAY STREAK</span>', unsafe_allow_html=True)
+    with top_w:
+        if st.button("🏋️ Workouts", key="profile_back_workout_btn", use_container_width=True):
+            st.query_params["page"] = "workout"
+            st.rerun()
+    with top_out:
+        btn_label = "🚪 Sign Out" if is_google else "🔄 Switch"
+        if st.button(btn_label, key="profile_signout_btn", use_container_width=True):
+            for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending", "stay_on_home"):
+                st.session_state.pop(k, None)
+            st.query_params["page"] = "home"
+            if is_google:
+                try:
+                    st.logout()
+                except Exception:
+                    st.rerun()
+            else:
+                st.rerun()
+
+    st.markdown("")
+
+    # 2-Column Bento Layout (Left: Athlete Sidebar, Right: Body & Goals / History + AI Insight)
+    col_left, col_right = st.columns([1.05, 1.85], gap="large")
+
+    with col_left:
         st.markdown(
-            f'<div class="athlete-kpi-grid">'
-            f'<div class="studio-stat-tile"><div class="studio-stat-label">Lifetime Reps</div><div class="studio-stat-val accent">{total_reps}</div></div>'
-            f'<div class="studio-stat-tile"><div class="studio-stat-label">Total Sets</div><div class="studio-stat-val">{total_sets}</div></div>'
-            f'<div class="studio-stat-tile"><div class="studio-stat-label">Active Time</div><div class="studio-stat-val">{time_label}</div></div>'
-            f'<div class="studio-stat-tile"><div class="studio-stat-label">BMI ({bmi_tag})</div><div class="studio-stat-val good">{bmi}</div></div>'
+            f'<div class="bento-id-card">'
+            f'<div class="athlete-hero-row" style="margin-bottom:0;">'
+            f'{avatar_html}'
+            f'<div class="profile-meta">'
+            f'<div class="profile-name-line">'
+            f'<span class="profile-name" style="font-size:1.2rem;">{username}</span>'
+            f'</div>'
+            f'<div class="profile-name-line" style="margin-top:3px;">'
+            f'<span class="profile-badge">✓ {badge_label}</span>'
+            f'<span class="athlete-rank-pill">{rank_label}</span>'
+            f'</div>'
+            f'<div class="profile-id" style="margin-top:4px;">{id_line}</div>'
+            f'<div class="profile-stats"><span>{goal}</span> &nbsp;•&nbsp; Top: <strong>{fav_ex}</strong></div>'
+            f'</div>'
+            f'</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
 
         st.markdown(
-            f'<div class="studio-bar-row">'
-            f'<div class="studio-bar-meta"><span>🎯 Today\'s Rep Goal ({today_reps} / {daily_goal} reps)</span><span>{daily_pct}%</span></div>'
+            f'<div class="bento-kpi-grid">'
+            f'<div class="bento-kpi-card">'
+            f'<div class="bento-kpi-top"><span>LIFETIME REPS</span><span>📈</span></div>'
+            f'<div class="bento-kpi-val">{total_reps}</div>'
+            f'<div class="bento-kpi-bar"></div>'
+            f'</div>'
+            f'<div class="bento-kpi-card">'
+            f'<div class="bento-kpi-top"><span>TOTAL SETS</span><span>🏋️</span></div>'
+            f'<div class="bento-kpi-val">{total_sets}</div>'
+            f'</div>'
+            f'<div class="bento-kpi-card">'
+            f'<div class="bento-kpi-top"><span>ACTIVE TIME</span><span>⏱️</span></div>'
+            f'<div class="bento-kpi-val">{time_label}</div>'
+            f'</div>'
+            f'<div class="bento-kpi-card">'
+            f'<div class="bento-kpi-top"><span>BMI ({bmi_tag.upper()})</span><span></span></div>'
+            f'<div class="bento-bmi-row">'
+            f'<div><div class="bento-kpi-val" style="color:{bmi_ring_color};margin-top:0;">{bmi}</div>'
+            f'<div style="font-size:11px;color:{bmi_ring_color};font-weight:600;">{bmi_tag} Range</div></div>'
+            f'<svg width="44" height="44" viewBox="0 0 44 44">'
+            f'<circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/>'
+            f'<circle cx="22" cy="22" r="18" fill="none" stroke="{bmi_ring_color}" stroke-width="4" '
+            f'stroke-dasharray="{ring_dash} 113.1" stroke-linecap="round" transform="rotate(-90 22 22)"/>'
+            f'</svg>'
+            f'</div>'
+            f'</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+        goal_hint = "✨ Ready to start your first set?" if today_reps == 0 else (
+            "🔥 Daily rep goal smashed!" if daily_pct >= 100 else "💪 Keep pushing — almost there!"
+        )
+        st.markdown(
+            f'<div class="bento-goal-card">'
+            f'<div class="studio-bar-meta"><span>TODAY\'S REP GOAL</span><span>{daily_pct}%</span></div>'
+            f'<div style="font-size:1rem;font-weight:700;color:#f8fafc;margin-bottom:8px;">{today_reps} / {daily_goal} reps</div>'
             f'<div class="studio-bar-track"><div class="studio-bar-fill" style="width:{daily_pct}%"></div></div>'
+            f'<div style="font-size:11px;color:#9ca3af;margin-top:8px;">{goal_hint}</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
 
-    tab_goals, tab_hist = st.tabs(["⚙️ Body & Fitness Goals", "📅 Workout History"])
-    with tab_goals:
+    with col_right:
         with st.container(border=True):
-            goal_options = ["💪 Muscle Building", "🔥 Weight Loss", "🏋️ Strength", "⚡ General Fitness"]
-            curr_idx = goal_options.index(goal) if goal in goal_options else 0
-            with st.form("profile_edit_form"):
-                c1, c2 = st.columns(2)
-                with c1:
-                    new_goal = st.selectbox("Fitness Goal", goal_options, index=curr_idx)
-                    new_age = st.number_input("Age", min_value=10, max_value=100, value=int(profile["age"]), step=1)
-                    new_daily = st.number_input("Daily Rep Goal", min_value=10, max_value=1000, value=int(profile["daily_rep_goal"]), step=10)
-                with c2:
-                    new_weight = st.number_input("Weight (kg)", min_value=25.0, max_value=250.0, value=float(profile["weight_kg"]), step=0.5)
-                    new_height = st.number_input("Height (cm)", min_value=100.0, max_value=240.0, value=float(profile["height_cm"]), step=1.0)
-                    new_phone = st.text_input("Phone Number", value=phone_val, placeholder="e.g. 9876543210", max_chars=20)
+            tab_goals, tab_hist = st.tabs(["⚙️ BODY & FITNESS GOALS", "📅 WORKOUT HISTORY"])
+            with tab_goals:
+                f_col, ins_col = st.columns([2.05, 1], gap="medium")
+                with f_col:
+                    goal_options = ["💪 Muscle Building", "🔥 Weight Loss", "🏋️ Strength", "⚡ General Fitness"]
+                    curr_idx = goal_options.index(goal) if goal in goal_options else 0
+                    with st.form("profile_edit_form"):
+                        c1, c2 = st.columns(2)
+                        with c1:
+                            new_goal = st.selectbox("Fitness Goal", goal_options, index=curr_idx)
+                            new_age = st.number_input("Age", min_value=10, max_value=100, value=int(profile["age"]), step=1)
+                            new_daily = st.number_input("Daily Rep Goal", min_value=10, max_value=1000, value=int(profile["daily_rep_goal"]), step=10)
+                        with c2:
+                            new_weight = st.number_input("Weight (kg)", min_value=25.0, max_value=250.0, value=float(profile["weight_kg"]), step=0.5)
+                            new_height = st.number_input("Height (cm)", min_value=100.0, max_value=240.0, value=float(profile["height_cm"]), step=1.0)
+                            new_phone = st.text_input("Phone Number", value=phone_val, placeholder="e.g. +91 98765 43210", max_chars=20)
 
-                if st.form_submit_button("💾 Save Athlete Profile", type="primary", use_container_width=True):
-                    if isinstance(user_id, int):
-                        upsert_user_profile(user_id, new_goal, new_age, new_weight, new_height, new_daily, phone=new_phone.strip())
-                    st.session_state["workout_goal"] = new_goal
-                    st.success("Profile updated!")
-                    st.rerun()
+                        if st.form_submit_button("💾 Save Athlete Profile", type="primary", use_container_width=True):
+                            if isinstance(user_id, int):
+                                upsert_user_profile(user_id, new_goal, new_age, new_weight, new_height, new_daily, phone=new_phone.strip())
+                            st.session_state["workout_goal"] = new_goal
+                            st.success("Profile updated!")
+                            st.rerun()
 
-    with tab_hist:
-        with st.container(border=True):
-            _render_workout_history()
+                with ins_col:
+                    clean_goal_txt = goal.split(" ", 1)[-1] if " " in goal else goal
+                    clean_rank_txt = rank_label.split(" ", 1)[-1].title() if " " in rank_label else rank_label
+                    st.markdown(
+                        f'<div class="coach-insight-card">'
+                        f'<div class="coach-insight-title">✨ AI COACH INSIGHT</div>'
+                        f'<div class="coach-insight-text">'
+                        f'Current plan: <strong>{clean_goal_txt}</strong>. Daily target: <strong>{daily_goal} reps</strong>. '
+                        f'Maintain consistency to boost your <strong>{clean_rank_txt}</strong> ranking.'
+                        f'</div>'
+                        f'<svg viewBox="0 0 180 54" width="100%" height="54">'
+                        f'<defs><linearGradient id="spFill" x1="0" y1="0" x2="0" y2="1">'
+                        f'<stop offset="0%" stop-color="#f59e0b" stop-opacity="0.35"/>'
+                        f'<stop offset="100%" stop-color="#f59e0b" stop-opacity="0.0"/>'
+                        f'</linearGradient></defs>'
+                        f'<path d="M4,44 C26,42 36,30 56,34 C76,38 92,16 116,24 C138,31 154,14 174,18 L174,52 L4,52 Z" fill="url(#spFill)"/>'
+                        f'<path d="M4,44 C26,42 36,30 56,34 C76,38 92,16 116,24 C138,31 154,14 174,18" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>'
+                        f'<circle cx="174" cy="18" r="4.5" fill="#fbbf24" stroke="#0a0a0a" stroke-width="1.5"/>'
+                        f'</svg>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+
+            with tab_hist:
+                _render_workout_history()
 
 
 def _render_profile_page() -> None:
