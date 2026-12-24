@@ -355,8 +355,8 @@ def _render_header(view: str = "workout") -> None:
             unsafe_allow_html=True,
         )
 
-    col_title, col_action, col_star, col_profile = st.columns(
-        [2.2, 0.9, 0.7, 0.42], vertical_alignment="center", gap="small"
+    col_title, col_home, col_ex, col_prof, col_star, col_profile = st.columns(
+        [2.0, 0.65, 0.75, 0.68, 0.62, 0.38], vertical_alignment="center", gap="small"
     )
     with col_title:
         st.markdown(
@@ -366,18 +366,28 @@ def _render_header(view: str = "workout") -> None:
             unsafe_allow_html=True,
         )
 
-    with col_action:
-        if view == "profile":
-            if st.button("← Workouts", key="nav_home_btn"):
-                st.query_params["page"] = "workout"
-                st.rerun()
-        elif workout_started:
-            if st.button("🔄 Change", key="nav_change_ex_btn"):
+    with col_home:
+        if st.button("🏠 Home", key="nav_home_btn", use_container_width=True):
+            st.session_state["stay_on_home"] = True
+            st.query_params["page"] = "home"
+            st.rerun()
+
+    with col_ex:
+        if workout_started:
+            if st.button("🔄 Change", key="nav_change_ex_btn", type="primary", use_container_width=True):
                 _end_workout(st.session_state.get("exercise_type", "Squats"))
         else:
-            if st.button("🏠 Home", key="nav_home_btn"):
-                st.session_state["stay_on_home"] = True
-                st.query_params["page"] = "home"
+            ex_type = "primary" if view == "workout" else "secondary"
+            if st.button("🏋️ Exercises", key="nav_exercises_btn", type=ex_type, use_container_width=True):
+                if view != "workout":
+                    st.query_params["page"] = "workout"
+                    st.rerun()
+
+    with col_prof:
+        prof_type = "primary" if view == "profile" else "secondary"
+        if st.button("👤 Profile", key="nav_profile_tab_btn", type=prof_type, use_container_width=True):
+            if view != "profile":
+                st.query_params["page"] = "profile"
                 st.rerun()
 
     with col_star:

@@ -1171,3 +1171,41 @@ div[data-testid="stSegmentedControl"] button[aria-pressed="true"] {
 .session-toast-bar strong {
   color: #fbbf24;
 }
+
+/* ── TOP GLASSMORPHIC NAVBAR ── */
+div[data-testid="stHorizontalBlock"]:has(.studio-brand) {
+  background: rgba(11, 13, 16, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 16px;
+  padding: 8px 14px;
+  margin-bottom: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+div[data-testid="stHorizontalBlock"]:has(.studio-brand) .stButton > button {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  padding: 0.42rem 0.75rem !important;
+  font-size: 11.5px !important;
+  color: #cbd5e1 !important;
+  white-space: nowrap !important;
+}
+
+div[data-testid="stHorizontalBlock"]:has(.studio-brand) .stButton > button:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  color: #fbbf24 !important;
+  transform: none !important;
+}
+
+div[data-testid="stHorizontalBlock"]:has(.studio-brand) .stButton > button[kind="primary"] {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border: 1px solid rgba(245, 158, 11, 0.45) !important;
+  color: #fbbf24 !important;
+  box-shadow: none !important;
+}
+
+div[data-testid="stHorizontalBlock"]:has(.studio-brand) .stButton > button[kind="primary"] p {
+  color: #fbbf24 !important;
+}
