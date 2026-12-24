@@ -5,7 +5,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Ubuntu:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 .stApp {
-  background-color: #0b0d10;
+  background-color: #0a0a0a;
   background-image:
     radial-gradient(circle at 20% 0%, rgba(245, 158, 11, 0.10), transparent 42%),
     radial-gradient(circle at 85% 20%, rgba(0, 212, 255, 0.06), transparent 38%),
@@ -55,7 +55,7 @@ h3, h4 {
 
 .block-container {
   padding: 0.75rem 2.2rem 2.5rem !important;
-  max-width: 1360px !important;
+  max-width: 1200px !important;
 }
 
 [data-testid="stVerticalBlock"] {
@@ -1056,110 +1056,4 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
   .pr-strip-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-/* ── PRO COACH v2.0 BADGE, DIRECTORY SIDEBAR & STATUS BAR ── */
-.pro-v2-pill {
-  display: inline-flex;
-  align-items: center;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.42);
-  color: #fbbf24;
-  margin-left: 8px;
-  vertical-align: middle;
-}
-
-.ex-num-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fbbf24;
-  margin-right: 6px;
-}
-
-.dir-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: #fbbf24;
-  margin-bottom: 10px;
-}
-
-.dir-item-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.dir-item-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.dir-num {
-  font-size: 10px;
-  font-weight: 800;
-  color: #fbbf24;
-  background: rgba(245, 158, 11, 0.12);
-  border-radius: 5px;
-  padding: 2px 5px;
-  flex-shrink: 0;
-}
-
-.dir-name {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #f3f4f6;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dir-tag {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #9ca3af;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
-  padding: 2px 7px;
-  flex-shrink: 0;
-}
-
-.coach-status-bar {
-  margin-top: 14px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgba(16, 17, 22, 0.85);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  font-size: 12px;
-  color: #cbd5e1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
 }

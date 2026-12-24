@@ -362,7 +362,6 @@ def _render_header(view: str = "workout") -> None:
         st.markdown(
             '<div class="studio-brand">'
             '<span class="studio-bracket">(</span>AI BASED GYM COACH<span class="studio-bracket">)</span>'
-            '<span class="pro-v2-pill">PRO COACH v2.0</span>'
             "</div>",
             unsafe_allow_html=True,
         )
@@ -524,27 +523,15 @@ def _render_workout_studio() -> None:
             _end_workout(exercise)
 
 
-def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int, ex_num: int = 1) -> None:
-    """Render a Pro Coach 2.0 exercise card with muscle tag, pose-tracked video, and Start CTA."""
+def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) -> None:
+    """Render a clean exercise option card with pose-tracked video and Start button."""
     guide = EXERCISE_GUIDE.get(ex_name, {})
-    tag_map = {
-        "Squats": "QUADS · LOWER BODY",
-        "Push-ups": "CHEST · UPPER BODY",
-        "Biceps Curls (Dumbbell)": "BICEPS · ARMS",
-        "Shoulder Press": "DELTOIDS · SHOULDERS",
-        "Lunges": "QUADS · GLUTES",
-        "Jumping Jacks": "FULL-BODY · CARDIO",
-        "Pull-ups / Chin-ups": "LATS · BACK",
-        "Tricep Dips": "TRICEPS · ARMS",
-        "Plank Hold": "CORE · STABILITY",
-        "Mountain Climbers": "CORE · CARDIO",
-    }
-    muscle_tag = tag_map.get(ex_name, "FULL BODY")
     with st.container(border=True):
+        focus_short = (guide.get("focus", "Full Body").split("&")[0].split(",")[0]).strip()
         st.markdown(
             f'<div class="ex-card-header">'
-            f'<span class="ex-card-title"><span class="ex-num-badge">{ex_num:02d}</span>{ex_name}</span>'
-            f'<span class="ex-muscle-tag">{muscle_tag}</span>'
+            f'<span class="ex-card-title">🎯 {ex_name}</span>'
+            f'<span class="ex-muscle-tag">{focus_short}</span>'
             f'</div>',
             unsafe_allow_html=True,
         )
@@ -554,14 +541,13 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int, 
             static_url = f"app/{vid_rel}"
             st.markdown(
                 f'<div class="guide-video-wrap">'
-                f'<div class="pose-hud-badge"><span class="pose-hud-dot"></span><span>AI POSE TRACKING · ACTIVE</span></div>'
+                f'<div class="pose-hud-badge"><span class="pose-hud-dot"></span><span>POSE TRACKING</span></div>'
                 f'<video class="lazy-guide-video" src="{static_url}" muted loop playsinline preload="none"></video>'
                 f"</div>",
                 unsafe_allow_html=True,
             )
 
         if guide:
-            st.caption(f"🎯 {guide.get('focus', '')}")
             c_guide, c_start = st.columns([1.05, 1], gap="small", vertical_alignment="center")
             with c_guide:
                 with st.expander("📋 View Form Guide", expanded=False):
@@ -571,10 +557,10 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int, 
                     for tip in guide["tips"]:
                         st.markdown(f"- {tip}")
             with c_start:
-                if st.button("▶ START", type="primary", use_container_width=True, key=f"start_ex_{ex_name}"):
+                if st.button(f"▶ Start {ex_name}", type="primary", use_container_width=True, key=f"start_ex_{ex_name}"):
                     _start_workout(ex_name, selected_sets, selected_reps)
         else:
-            if st.button("▶ START", type="primary", use_container_width=True, key=f"start_ex_{ex_name}"):
+            if st.button(f"▶ Start {ex_name}", type="primary", use_container_width=True, key=f"start_ex_{ex_name}"):
                 _start_workout(ex_name, selected_sets, selected_reps)
 
 
@@ -925,7 +911,7 @@ def _render_pre_workout_dashboard() -> None:
 
     with st.container(border=True):
         st.markdown('<span class="tip-pill">SESSION TARGETS & MUSCLE FILTERS</span>', unsafe_allow_html=True)
-        c_sets, c_reps, c_cat = st.columns([0.9, 0.9, 2.6], vertical_alignment="bottom")
+        c_sets, c_reps, c_cat = st.columns([1, 1, 2.2], vertical_alignment="bottom")
         with c_sets:
             selected_sets = st.number_input("Sets", min_value=1, max_value=50, key="plan_sets", step=1)
         with c_reps:
@@ -933,86 +919,30 @@ def _render_pre_workout_dashboard() -> None:
         with c_cat:
             cat_choice = st.segmented_control(
                 "Muscle Focus",
-                ["All (10)", "Upper Body", "Lower Body", "Core", "Cardio"],
+                ["All (10)", "Upper Body (5)", "Lower Body (2)", "Core & Cardio (3)"],
                 default="All (10)",
                 key="exercise_filter_cat",
             ) or "All (10)"
 
     category_map = {
-        "Upper Body": {"Push-ups", "Biceps Curls (Dumbbell)", "Shoulder Press", "Pull-ups / Chin-ups", "Tricep Dips"},
-        "Lower Body": {"Squats", "Lunges"},
-        "Core": {"Plank Hold", "Mountain Climbers"},
-        "Cardio": {"Jumping Jacks", "Mountain Climbers"},
+        "Upper Body (5)": {"Push-ups", "Biceps Curls (Dumbbell)", "Shoulder Press", "Pull-ups / Chin-ups", "Tricep Dips"},
+        "Lower Body (2)": {"Squats", "Lunges"},
+        "Core & Cardio (3)": {"Jumping Jacks", "Plank Hold", "Mountain Climbers"},
     }
-    filtered_exercises = (
+    visible_exercises = (
         EXERCISE_OPTIONS if cat_choice.startswith("All") else [ex for ex in EXERCISE_OPTIONS if ex in category_map.get(cat_choice, set())]
     )
 
-    page_size = 4
-    total_items = len(filtered_exercises)
-    total_pages = max(1, (total_items + page_size - 1) // page_size)
-    if st.session_state.get("_ex_filter_prev") != cat_choice:
-        st.session_state["_ex_filter_prev"] = cat_choice
-        st.session_state["ex_page_idx"] = 0
-    curr_page = min(max(0, int(st.session_state.get("ex_page_idx", 0) or 0)), total_pages - 1)
-    start_idx = curr_page * page_size
-    end_idx = min(start_idx + page_size, total_items)
-    page_exercises = filtered_exercises[start_idx:end_idx]
+    st.markdown("")
 
-    p_info, p_prev, p_next = st.columns([3.2, 0.7, 0.7], vertical_alignment="center")
-    with p_info:
-        st.caption(f"Showing **{start_idx + 1}–{end_idx}** of **{total_items}** Exercises &nbsp;•&nbsp; Page **{curr_page + 1}** of **{total_pages}**")
-    with p_prev:
-        if st.button("← Previous", key="ex_prev_btn", disabled=(curr_page == 0), use_container_width=True):
-            st.session_state["ex_page_idx"] = curr_page - 1
-            st.rerun()
-    with p_next:
-        if st.button("Next →", key="ex_next_btn", disabled=(curr_page >= total_pages - 1), use_container_width=True):
-            st.session_state["ex_page_idx"] = curr_page + 1
-            st.rerun()
-
-    col_grid, col_dir = st.columns([2.45, 1], gap="large")
-    with col_grid:
-        for idx in range(0, len(page_exercises), 2):
-            cols = st.columns(2, gap="large")
-            with cols[0]:
-                ex0 = page_exercises[idx]
-                _render_exercise_card(ex0, selected_sets, selected_reps, ex_num=EXERCISE_OPTIONS.index(ex0) + 1)
-            if idx + 1 < len(page_exercises):
-                with cols[1]:
-                    ex1 = page_exercises[idx + 1]
-                    _render_exercise_card(ex1, selected_sets, selected_reps, ex_num=EXERCISE_OPTIONS.index(ex1) + 1)
-
-    with col_dir:
-        with st.container(border=True):
-            st.markdown('<div class="dir-header"><span>EXERCISE DIRECTORY</span><span>10 TOTAL</span></div>', unsafe_allow_html=True)
-            dir_tags = {
-                "Squats": "QUADS", "Push-ups": "CHEST", "Biceps Curls (Dumbbell)": "BICEPS",
-                "Shoulder Press": "DELTS", "Lunges": "GLUTES", "Jumping Jacks": "CARDIO",
-                "Pull-ups / Chin-ups": "BACK", "Tricep Dips": "TRICEPS", "Plank Hold": "CORE",
-                "Mountain Climbers": "HIIT",
-            }
-            for d_idx, ex_item in enumerate(EXERCISE_OPTIONS, start=1):
-                d_l, d_r = st.columns([3.2, 1], vertical_alignment="center")
-                with d_l:
-                    st.markdown(
-                        f'<div class="dir-item-row">'
-                        f'<div class="dir-item-left"><span class="dir-num">{d_idx:02d}</span><span class="dir-name">{ex_item}</span></div>'
-                        f'<span class="dir-tag">{dir_tags.get(ex_item, "GYM")}</span>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-                with d_r:
-                    if st.button("▶", key=f"dir_go_{ex_item}", help=f"Start {ex_item}", use_container_width=True):
-                        _start_workout(ex_item, selected_sets, selected_reps)
-
-    st.markdown(
-        '<div class="coach-status-bar">'
-        '<span>🤖 <strong>AI Coach Assistant:</strong> Live 33-landmark pose tracking &amp; bilateral angle analysis ready.</span>'
-        '<span style="color:#fbbf24;font-weight:700;">PRO COACH v2.0</span>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+    # Responsive 2-column grid on desktop, stacks cleanly to 1-column on mobile
+    for idx in range(0, len(visible_exercises), 2):
+        cols = st.columns(2, gap="large")
+        with cols[0]:
+            _render_exercise_card(visible_exercises[idx], selected_sets, selected_reps)
+        if idx + 1 < len(visible_exercises):
+            with cols[1]:
+                _render_exercise_card(visible_exercises[idx + 1], selected_sets, selected_reps)
 
     components.html(
         """
