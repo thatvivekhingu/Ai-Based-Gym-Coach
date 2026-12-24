@@ -1058,17 +1058,21 @@ def main(view: str = "workout"):
 
     _render_header(view=view)
 
+    uid = st.session_state.get("user_id", 0)
+    hist_count = len(get_users_exercises(uid)) if isinstance(uid, int) else 0
+    hist_label = f"📊 Workout History  •  {hist_count} Session{'s' if hist_count != 1 else ''}"
+
     if view == "profile":
         _render_profile_page()
     elif workout_started:
         _render_workout_studio()
         st.divider()
-        with st.expander("📅 View Workout History", expanded=False):
+        with st.expander(hist_label, expanded=False):
             _render_workout_history()
     else:
         _render_pre_workout_dashboard()
         st.divider()
-        with st.expander("📊 Workout History", expanded=False):
+        with st.expander(hist_label, expanded=False):
             _render_workout_history()
 
     st.markdown(

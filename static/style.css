@@ -402,25 +402,39 @@ div[data-testid="stHorizontalBlock"]:has(.studio-brand) > div[data-testid="stCol
   white-space: nowrap !important;
 }
 
-/* iPhone / iOS Frosted-Glass Expander (Workout History & Form Guide) */
+/* Ultra-Clean Dark Obsidian Pill Expander (Workout History & Form Guide) */
 [data-testid="stExpander"] {
-  background: rgba(28, 28, 32, 0.78) !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  background: rgba(11, 13, 16, 0.94) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
   overflow: hidden !important;
+  transition: border-color 0.2s ease, border-radius 0.2s ease !important;
+}
+
+[data-testid="stExpander"]:has(details[open]) {
+  border-radius: 18px !important;
+}
+
+[data-testid="stExpander"]:hover {
+  border-color: rgba(245, 158, 11, 0.45) !important;
 }
 
 [data-testid="stExpander"] summary {
-  padding: 0.75rem 1rem !important;
+  padding: 0.78rem 1.25rem !important;
   font-weight: 600 !important;
+  color: #f1f5f9 !important;
   transition: background 0.2s ease !important;
 }
 
+[data-testid="stExpander"] summary svg {
+  color: #f59e0b !important;
+  fill: #f59e0b !important;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.55));
+}
+
 [data-testid="stExpander"] summary:hover {
-  background: rgba(255, 255, 255, 0.04) !important;
+  background: rgba(245, 158, 11, 0.05) !important;
 }
 
 .coach-banner {
@@ -490,11 +504,11 @@ div[data-testid="stHorizontalBlock"]:has(.studio-brand) > div[data-testid="stCol
 .app-footer {
   margin-top: 28px;
   padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
   text-align: center;
   font-size: 12px;
-  color: #777777;
-  letter-spacing: 0.04em;
+  color: #64748b;
+  letter-spacing: 0.05em;
 }
 
 /* =========================================================
