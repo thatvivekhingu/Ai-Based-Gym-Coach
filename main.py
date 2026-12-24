@@ -519,7 +519,7 @@ def _render_workout_studio() -> None:
 
         _live_stats_panel()
 
-        if st.button("⏹ End Workout / End Session", type="primary", use_container_width=True, key="main_end_session_btn"):
+        if st.button("⏹ End Workout / End Session", type="primary", width="stretch", key="main_end_session_btn"):
             _end_workout(exercise)
 
 
@@ -557,10 +557,10 @@ def _render_exercise_card(ex_name: str, selected_sets: int, selected_reps: int) 
                     for tip in guide["tips"]:
                         st.markdown(f"- {tip}")
             with c_start:
-                if st.button(f"▶ Start {ex_name}", type="primary", use_container_width=True, key=f"start_ex_{ex_name}"):
+                if st.button(f"▶ Start {ex_name}", type="primary", width="stretch", key=f"start_ex_{ex_name}"):
                     _start_workout(ex_name, selected_sets, selected_reps)
         else:
-            if st.button(f"▶ Start {ex_name}", type="primary", use_container_width=True, key=f"start_ex_{ex_name}"):
+            if st.button(f"▶ Start {ex_name}", type="primary", width="stretch", key=f"start_ex_{ex_name}"):
                 _start_workout(ex_name, selected_sets, selected_reps)
 
 
@@ -660,12 +660,12 @@ def _render_user_profile() -> None:
     with top_l:
         st.markdown(f'<span class="streak-pill">🔥 {streak} DAY STREAK</span>', unsafe_allow_html=True)
     with top_w:
-        if st.button("🏋️ Workouts", key="profile_back_workout_btn", use_container_width=True):
+        if st.button("🏋️ Workouts", key="profile_back_workout_btn", width="stretch"):
             st.query_params["page"] = "workout"
             st.rerun()
     with top_out:
         btn_label = "🚪 Sign Out" if is_google else "🔄 Switch"
-        if st.button(btn_label, key="profile_signout_btn", use_container_width=True):
+        if st.button(btn_label, key="profile_signout_btn", width="stretch"):
             for k in ("username", "user_email", "user_picture", "user_id", "auth_provider", "google_login_pending", "stay_on_home"):
                 st.session_state.pop(k, None)
             st.query_params["page"] = "home"
@@ -766,7 +766,7 @@ def _render_user_profile() -> None:
                             new_height = st.number_input("Height (cm)", min_value=100.0, max_value=240.0, value=float(profile["height_cm"]), step=1.0)
                             new_phone = st.text_input("Phone Number", value=phone_val, placeholder="e.g. +91 98765 43210", max_chars=20)
 
-                        if st.form_submit_button("💾 Save Athlete Profile", type="primary", use_container_width=True):
+                        if st.form_submit_button("💾 Save Athlete Profile", type="primary", width="stretch"):
                             if isinstance(user_id, int):
                                 upsert_user_profile(user_id, new_goal, new_age, new_weight, new_height, new_daily, phone=new_phone.strip())
                             st.session_state["workout_goal"] = new_goal
@@ -827,11 +827,11 @@ def _render_workout_summary_card() -> None:
             unsafe_allow_html=True,
         )
     with t_det:
-        if st.button("Details", key="toggle_summary_details_btn", use_container_width=True):
+        if st.button("Details", key="toggle_summary_details_btn", width="stretch"):
             st.session_state["_show_summary_details"] = not st.session_state.get("_show_summary_details", False)
             st.rerun()
     with t_dis:
-        if st.button("✕", key="dismiss_summary_btn", help="Dismiss", use_container_width=True):
+        if st.button("✕", key="dismiss_summary_btn", help="Dismiss", width="stretch"):
             st.session_state.last_workout_summary = None
             st.session_state.pop("_show_summary_details", None)
             st.rerun()
@@ -1029,7 +1029,7 @@ def _render_workout_history() -> None:
     k3.metric("Total Active Time", f"{int(agg_df['Time (sec)'].sum())}s")
 
     st.markdown("")
-    st.dataframe(agg_df, use_container_width=True, hide_index=True)
+    st.dataframe(agg_df, width="stretch", hide_index=True)
 
 
 def main(view: str = "workout"):
